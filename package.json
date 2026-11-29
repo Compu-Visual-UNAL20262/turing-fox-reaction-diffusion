@@ -1,0 +1,25 @@
+{
+  "name": "turing-frog-reaction-diffusion",
+  "version": "0.1.0",
+  "description": "Rana 3D en p5.js + WEBGL con textura Gray-Scott, UV mapping e iluminacion Phong.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [
+    "p5js",
+    "webgl",
+    "reaction-diffusion",
+    "gray-scott",
+    "computer-graphics"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "vite": "^5.4.0"
+  },
+  "dependencies": {
+    "p5": "^1.11.0"
+  }
+}
