@@ -87,7 +87,21 @@ adición de `State.js`) están justificadas en
 - [`docs/RUBRIC.md`](docs/RUBRIC.md): rúbrica común de 100 puntos.
 - [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md): pruebas y criterios de aceptación.
 - [`docs/ASSET_SOURCES.md`](docs/ASSET_SOURCES.md): registro obligatorio del modelo y su licencia.
+- [`docs/ASSET_POLICY.md`](docs/ASSET_POLICY.md): qué assets externos se permiten y quién responde.
+- [`docs/INTEGRATION_CONTRACT.md`](docs/INTEGRATION_CONTRACT.md): cómo pasan los datos entre módulos.
 - [`docs/WORKFLOW.md`](docs/WORKFLOW.md): ramas, commits, PR e integración.
+
+### Guías individuales
+
+Cada integrante tiene un documento con instrucciones exactas de qué hacer y qué
+no tocar:
+
+- [`docs/team/ANGEL.md`](docs/team/ANGEL.md) — arquitectura e integración.
+- [`docs/team/FARID.md`](docs/team/FARID.md) — solver Gray-Scott.
+- [`docs/team/DEIVID.md`](docs/team/DEIVID.md) — modelo 3D, UV y Phong.
+- [`docs/team/ARIADNA.md`](docs/team/ARIADNA.md) — textura, paletas y UI.
+
+Pruebas de integración: [`tests/integration-test.md`](tests/integration-test.md).
 
 ## Flujo de trabajo (Git)
 
