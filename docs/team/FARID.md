@@ -1,53 +1,54 @@
-# FARID — Solver Gray-Scott
+# FARID — Gray-Scott solver
 
-> Fuente de verdad del contrato: `docs/INTERFACES.md` (sección 2) y
-> `docs/INTEGRATION_CONTRACT.md`. Si necesitas cambiar la interfaz pública,
-> primero actualiza esos documentos y avísalo en el PR.
+> Source of truth for the contract: `docs/INTERFACES.md` (section 2) and
+> `docs/INTEGRATION_CONTRACT.md`. If you need to change the public interface,
+> update those documents first and note it in the PR.
 
-## Tu responsabilidad
+## Your responsibility
 
-Implementar el núcleo de reacción-difusión Gray-Scott: los campos A y B, su
-evolución en el tiempo y la exposición del campo B al resto del proyecto.
+Implement the Gray-Scott reaction-diffusion core: the A and B fields, their
+time evolution and the exposure of the B field to the rest of the project.
 
-## Archivos que te pertenecen
+## Files that belong to you
 
 ```text
 src/core/ReactionDiffusion.js
-tests/reaction-diffusion.test.*   (tu test ejecutable)
+tests/reaction-diffusion.test.*   (your executable test)
 ```
 
-No tocas `State.js`, `config.js`, la textura, el modelo ni la UI. Tu módulo no
-conoce p5, el DOM, colores ni geometría: solo matemática y arrays.
+You do not touch `State.js`, `config.js`, the texture, the model or the UI.
+Your module knows nothing about p5, the DOM, colors or geometry: only math and
+arrays.
 
-## Rama de trabajo
+## Working branch
 
 ```text
 feature/farid-gray-scott
 ```
 
-## Interfaz pública que DEBES mantener
+## Public interface you MUST keep
 
 ```js
 const rd = new ReactionDiffusion(width, height, params);
-rd.step(iterations = 1);        // avanza 'iterations' pasos
+rd.step(iterations = 1);        // advance 'iterations' steps
 rd.setParameters({ DA, DB, feed, kill, dt });
 rd.reset({ seedMode: 'default' });
-rd.randomize(seed);             // seed opcional, reproducible
-const B = rd.getB();            // Float32Array, longitud width*height
+rd.randomize(seed);             // seed optional, reproducible
+const B = rd.getB();            // Float32Array, length width*height
 ```
 
-Reglas del contrato:
+Contract rules:
 
-- `getB()` devuelve `Float32Array` de longitud `width * height`.
-- Orden de datos fila por fila: `index = y * width + x`.
-- Los valores de B son finitos (sin `NaN`, sin `Infinity`), en el rango documentado (esperado 0..1).
-- El consumidor NO modifica el array devuelto; si necesitas protegerlo, documenta que es de solo lectura.
-- `step(n)` usa buffers separados (actual/siguiente), nunca actualiza celdas en sitio.
-- `setParameters()` valida y acota los parámetros.
+- `getB()` returns a `Float32Array` of length `width * height`.
+- Data order, row by row: `index = y * width + x`.
+- B values are finite (no `NaN`, no `Infinity`), in the documented range (expected 0..1).
+- The consumer does NOT modify the returned array; if you need to protect it, document that it is read-only.
+- `step(n)` uses separate buffers (current/next), never updates cells in place.
+- `setParameters()` validates and clamps the parameters.
 
-## Requisitos matemáticos
+## Mathematical requirements
 
-Euler explícito:
+Explicit Euler:
 
 ```text
 dA/dt = DA * Laplacian(A) - A*B*B + feed*(1 - A)
@@ -57,34 +58,34 @@ A_next = A + dt * dA/dt
 B_next = B + dt * dB/dt
 ```
 
-Usa cuatro buffers separados: `A`, `B`, `nextA`, `nextB`; al final de cada paso
-intercambia (swap) actual ↔ siguiente.
+Use four separate buffers: `A`, `B`, `nextA`, `nextB`; at the end of each step
+swap current ↔ next.
 
-### Laplaciano (stencil 3×3, Karl Sims)
+### Laplacian (3×3 stencil, Karl Sims)
 
 ```text
-centro    : -1
-cardinales:  0.20   (arriba, abajo, izquierda, derecha)
-diagonales:  0.05
+center    : -1
+cardinals :  0.20   (up, down, left, right)
+diagonals :  0.05
 ```
 
-Frontera periódica (`wrap`): el borde superior conecta con el inferior y el
-izquierdo con el derecho. Anótalo en el código.
+Periodic boundary (`wrap`): the top edge connects with the bottom and the left
+with the right. Note it in the code.
 
-### Inicialización
+### Initialization
 
-- A = 1 en todas las celdas.
-- B = 0 en todas las celdas.
-- Sembrar B = 1 en un parche central (y opcionalmente parches secundarios).
+- A = 1 in all cells.
+- B = 0 in all cells.
+- Seed B = 1 in a central patch (and optionally secondary patches).
 
-### Valores de referencia (de `config.js` / `INTERFACES.md`)
+### Reference values (from `config.js` / `INTERFACES.md`)
 
 ```text
 DA = 1.0   DB = 0.5   feed = 0.055   kill = 0.062   dt = 1.0
 grid = 256 × 256   stepsPerFrame = 5
 ```
 
-## Presets (los aplica la App vía setParameters, pero debes soportarlos)
+## Presets (applied by App via setParameters, but you must support them)
 
 ```text
 default : feed 0.055  kill 0.062
@@ -92,30 +93,30 @@ coral   : feed 0.0545 kill 0.062
 mitosis : feed 0.0367 kill 0.0649
 ```
 
-## Pruebas mínimas (sección A de docs/TEST_PLAN.md)
+## Minimal tests (section A of docs/TEST_PLAN.md)
 
-- A empieza en 1 y B en 0 salvo las semillas.
-- `step(n)` produce cambios visibles tras varios pasos.
-- `getB()` devuelve `Float32Array` de longitud `width*height`, orden `y*width + x`.
-- Nunca aparecen `NaN` ni `Infinity`; valores dentro del rango documentado.
-- No hay accesos a índices fuera de rango.
-- `reset()` restaura la condición inicial.
-- `randomize(seed)` es reproducible con la misma semilla.
-- Cambiar `feed`/`kill` modifica el patrón.
-- Los presets default/coral/mitosis fijan los parámetros correctos.
+- A starts at 1 and B at 0 except the seeds.
+- `step(n)` produces visible changes after several steps.
+- `getB()` returns a `Float32Array` of length `width*height`, order `y*width + x`.
+- `NaN` and `Infinity` never appear; values within the documented range.
+- No out-of-range index access.
+- `reset()` restores the initial condition.
+- `randomize(seed)` is reproducible with the same seed.
+- Changing `feed`/`kill` modifies the pattern.
+- The default/coral/mitosis presets set the correct parameters.
 
-Convierte `tests/reaction-diffusion.test.md` en un test ejecutable. Si adoptas
-Vitest, añade `"test": "vitest"` a los scripts de `package.json` (coordínalo
-con Angel) y anótalo en `docs/WORKFLOW.md`. Tu clase es independiente de p5, así
-que se puede probar con Node puro.
+Turn `tests/reaction-diffusion.test.md` into an executable test. If you adopt
+Vitest, add `"test": "vitest"` to the `package.json` scripts (coordinate with
+Angel) and note it in `docs/WORKFLOW.md`. Your class is p5-independent, so it
+can be tested with plain Node.
 
-## Cómo avanzas sin bloquearte
+## How you progress without blocking
 
-No dependes de nadie. Para una demo visual 2D rápida puedes volcar B a un canvas
-de prueba, pero el renderizado real lo hacen Ariadna (textura) y Deivid (3D).
+You depend on no one. For a quick 2D visual demo you can dump B to a test
+canvas, but the real rendering is done by Ariadna (texture) and Nicolas (3D).
 
-## Qué NO debes hacer
+## What you must NOT do
 
-- No cambiar la forma del array B ni el orden de índices sin actualizar los contratos.
-- No meter p5, DOM, colores ni paletas en el solver.
-- No ejecutar el solver en GPU en esta versión (se prioriza una implementación explicable).
+- Do not change the shape of the B array or the index order without updating the contracts.
+- Do not put p5, DOM, colors or palettes in the solver.
+- Do not run the solver on the GPU in this version (an explainable implementation is prioritized).

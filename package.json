@@ -1,7 +1,7 @@
 {
-  "name": "turing-frog-reaction-diffusion",
+  "name": "turing-fox-reaction-diffusion",
   "version": "0.1.0",
-  "description": "Rana 3D en p5.js + WEBGL con textura Gray-Scott, UV mapping e iluminacion Phong.",
+  "description": "3D fox in p5.js + WEBGL with a Gray-Scott texture, UV mapping and Phong lighting.",
   "type": "module",
   "scripts": {
     "dev": "vite",

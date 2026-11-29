@@ -1,23 +1,23 @@
 /**
- * PLACEHOLDER del solver Gray-Scott. Responsable: Farid.
+ * PLACEHOLDER of the Gray-Scott solver. Owner: Farid.
  *
- * Esta clase existe para que la App y los demas modulos puedan integrarse YA,
- * respetando el contrato de docs/INTERFACES.md (seccion 2). NO implementa la
- * quimica real: produce un campo B animado y sencillo para verificar el flujo
- * de datos completo (solver -> textura -> rana).
+ * This class exists so that App and the other modules can integrate NOW,
+ * honoring the contract in docs/INTERFACES.md (section 2). It does NOT
+ * implement the real chemistry: it produces a simple animated B field to
+ * verify the full data flow (solver -> texture -> fox).
  *
- * Farid debe reemplazar el cuerpo de los metodos por la implementacion real
- * (ecuaciones Gray-Scott, laplaciano 3x3, buffers anterior/siguiente), SIN
- * cambiar la firma publica. Si necesita cambiar la interfaz, primero se
- * actualiza docs/INTERFACES.md.
+ * Farid must replace the method bodies with the real implementation
+ * (Gray-Scott equations, 3x3 Laplacian, previous/next buffers) WITHOUT
+ * changing the public signature. If the interface needs to change, update
+ * docs/INTERFACES.md first.
  *
- * Contrato publico que debe mantenerse:
+ * Public contract that must be kept:
  *   new ReactionDiffusion(width, height, initialParams)
  *   rd.step(iterations = 1)
  *   rd.setParameters({ DA, DB, feed, kill, dt })
  *   rd.reset({ seedMode: 'default' })
- *   rd.randomize(seed)             // seed opcional
- *   rd.getB()                      // Float32Array de longitud width*height
+ *   rd.randomize(seed)             // seed optional
+ *   rd.getB()                      // Float32Array of length width*height
  */
 export class ReactionDiffusion {
   constructor(width, height, initialParams = {}) {
@@ -32,18 +32,18 @@ export class ReactionDiffusion {
       ...initialParams,
     };
 
-    // Campo B expuesto por getB(). Orden: y * width + x.
+    // B field exposed by getB(). Order: y * width + x.
     this.B = new Float32Array(width * height);
 
-    // Estado interno del placeholder (no forma parte del contrato).
+    // Internal placeholder state (not part of the contract).
     this._time = 0;
 
     this.reset({ seedMode: 'default' });
   }
 
   /**
-   * Avanza la simulacion. PLACEHOLDER: anima un patron concentrico simple en
-   * lugar de resolver Gray-Scott. Mantiene valores finitos en [0, 1].
+   * Advances the simulation. PLACEHOLDER: animates a simple concentric pattern
+   * instead of solving Gray-Scott. Keeps finite values in [0, 1].
    */
   step(iterations = 1) {
     this._time += iterations * this.params.dt * 0.02;
@@ -62,25 +62,25 @@ export class ReactionDiffusion {
     }
   }
 
-  /** Actualiza parametros de la quimica. El solver real debe validarlos. */
+  /** Updates the chemistry parameters. The real solver must validate them. */
   setParameters(params = {}) {
     Object.assign(this.params, params);
   }
 
-  /** Reinicia el campo al estado inicial. PLACEHOLDER: pone B a 0. */
+  /** Resets the field to the initial state. PLACEHOLDER: sets B to 0. */
   reset(options = {}) {
     void options;
     this.B.fill(0);
     this._time = 0;
   }
 
-  /** Reinicio aleatorio reproducible. PLACEHOLDER: no hace nada util aun. */
+  /** Reproducible random reset. PLACEHOLDER: does nothing useful yet. */
   randomize(seed) {
     void seed;
     this.reset();
   }
 
-  /** Devuelve el campo B. El consumidor NO debe modificar este array. */
+  /** Returns the B field. The consumer must NOT modify this array. */
   getB() {
     return this.B;
   }

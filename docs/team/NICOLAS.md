@@ -1,39 +1,39 @@
-# DEIVID — Modelo 3D, UV e iluminación Phong
+# NICOLAS — 3D model, UV and Phong lighting
 
-> Fuente de verdad del contrato: `docs/INTERFACES.md` (sección 4) y
-> `docs/INTEGRATION_CONTRACT.md`. Registro obligatorio del modelo:
-> `docs/ASSET_SOURCES.md`. Política de assets: `docs/ASSET_POLICY.md`.
+> Source of truth for the contract: `docs/INTERFACES.md` (section 4) and
+> `docs/INTEGRATION_CONTRACT.md`. Mandatory model record:
+> `docs/ASSET_SOURCES.md`. Asset policy: `docs/ASSET_POLICY.md`.
 
-## Tu responsabilidad
+## Your responsibility
 
-- Modelo 3D de la rana (OBJ con UV) o, como alternativa, geometría propia.
+- 3D fox model (OBJ with UV) or, as an alternative, custom geometry.
 - UV mapping.
-- Shader de vértices y de fragmentos.
-- Iluminación Phong explícita (ambiente + difusa + especular).
+- Vertex and fragment shaders.
+- Explicit Phong lighting (ambient + diffuse + specular).
 
-## Archivos que te pertenecen
+## Files that belong to you
 
 ```text
 src/model/AnimalRenderer.js
 src/model/phong.vert
 src/model/phong.frag
-assets/models/frog.obj        (y auxiliares .mtl si el OBJ los requiere)
-docs/ASSET_SOURCES.md         (ficha del modelo)
+assets/models/Fox.obj        (and auxiliary .mtl if the OBJ requires it)
+docs/ASSET_SOURCES.md         (model record)
 ```
 
-Eres el único del equipo que busca y valida un asset externo.
+You are the only team member who finds and validates an external asset.
 
-## Rama de trabajo
+## Working branch
 
 ```text
-feature/deivid-frog-phong
+feature/nicolas-fox-phong
 ```
 
-## Interfaz pública que DEBES mantener
+## Public interface you MUST keep
 
 ```js
-const animal = new AnimalRenderer(p, frogModel, phongShader);
-animal.setTexture(image);        // p5.Image que viene de Ariadna
+const animal = new AnimalRenderer(p, foxModel, phongShader);
+animal.setTexture(image);        // p5.Image that comes from Ariadna
 animal.setLighting({
   lightDirection: [0.4, -0.7, -0.5],
   ambientColor:   [0.18, 0.18, 0.18],
@@ -45,62 +45,74 @@ animal.setLighting({
 animal.draw();
 ```
 
-El placeholder actual dibuja `sphere(150)`. Lo sustituyes por la rana sin
-cambiar esta firma.
+The current placeholder draws `sphere(150)`. You replace it with the fox
+without changing this signature.
 
-## Modelo 3D
+## 3D model
 
-Consigue una rana OBJ con:
+The project model is `assets/models/Fox.obj`. It must have:
 
-- geometría válida,
-- coordenadas UV (`vt`) y caras que referencian esos UV,
-- normales (`vn`) válidas o calculables,
-- tamaño razonable, bajo/medio número de polígonos,
-- licencia compatible con uso académico.
+- valid geometry,
+- UV coordinates (`vt`) and faces that reference those UVs,
+- valid or computable normals (`vn`),
+- a reasonable size, low/medium polygon count,
+- a license compatible with academic use.
 
-**No uses un modelo sin UV mapping.** Si no encuentras uno con licencia clara y
-UV verificables, la alternativa permitida es construir la rana con primitivas
-(esferas/elipsoides, cajas, cilindros) definiendo UV por forma; avisa al equipo
-si tomas esta vía.
+`Fox.obj` already provides UV (664 `vt`), normals (1988 `vn`) and faces in
+`v/vt/vn` form, so it meets the UV requirement. Two items are still open and
+block integration:
 
-El modelo se carga desde ruta **local** (`assets/models/frog.obj`), nunca desde
-una URL remota en ejecución.
+1. **`Fox.mtl` is missing.** `Fox.obj` declares `mtllib Fox.mtl` (material
+   `Fox_Mat`), but that file is not in `assets/models/`. Either add the licensed
+   `Fox.mtl` or verify at runtime that p5 `loadModel()` works without it (the
+   skin color comes from the Gray-Scott texture, so the material may be
+   cosmetically unnecessary). Do not fabricate the file.
+2. **Source/license not recorded.** `docs/ASSET_SOURCES.md` is still blank. Fill
+   it with the real provenance and license before integration.
 
-## Ficha obligatoria en docs/ASSET_SOURCES.md
+**Do not use a model without UV mapping.** If you cannot obtain one with a clear
+license and verifiable UVs, the permitted alternative is to build the fox from
+primitives (spheres/ellipsoids, boxes, cylinders) defining UV per shape; notify
+the team if you take this path.
 
-Antes de integrar, completa:
+The model is loaded from a **local** path (`assets/models/Fox.obj`), never from
+a remote URL at runtime.
+
+## Mandatory record in docs/ASSET_SOURCES.md
+
+Before integrating, complete:
 
 ```text
-Nombre:
-Autor:
-URL original:
-Licencia:
-Fecha de descarga:
-Formato:
-¿Tiene UV?:
-¿Tiene normales?:
-Restricciones / atribución:
+Name:
+Author:
+Original URL:
+License:
+Download date:
+Format:
+Has UV?:
+Has normals?:
+Restrictions / attribution:
 ```
 
-Angel revisa la licencia antes del merge. No se integra un asset sin licencia
-verificada.
+Angel reviews the license before merge. An asset without a verified license is
+not integrated.
 
-## Validación del OBJ (en este orden)
+## OBJ validation (in this order)
 
-1. Cargar el OBJ.
-2. Comprobar que aparece en pantalla.
-3. Aplicar un **checkerboard** (generado por código, ver `ASSET_POLICY.md`).
-4. Verificar que la textura sigue la superficie (corregir `flipU`/`flipV` si hace falta).
-5. Comprobar orientación.
-6. Comprobar escala.
-7. Comprobar normales.
+1. Load the OBJ.
+2. Check that it appears on screen.
+3. Apply a **checkerboard** (code-generated, see `ASSET_POLICY.md`).
+4. Verify the texture follows the surface (fix `flipU`/`flipV` if needed).
+5. Check orientation.
+6. Check scale.
+7. Check normals.
 
-Haz toda esta validación con checkerboard **antes** de conectar la textura de
-reacción-difusión.
+Do all this validation with a checkerboard **before** connecting the
+reaction-diffusion texture.
 
-## Phong (shader explícito)
+## Phong (explicit shader)
 
-Implementa ambiente + difusa + especular:
+Implement ambient + diffuse + specular:
 
 ```text
 I = ka*Ia
@@ -108,47 +120,47 @@ I = ka*Ia
   + ks*Il*pow(max(dot(R, V), 0), shininess)
 ```
 
-El shader debe recibir al menos:
+The shader must receive at least:
 
 ```text
 model matrix / modelView matrix
 projection matrix
-normal matrix (o normales transformadas)
-textura (sampler2D)
-información de luz (dirección, colores, shininess, specularStrength)
-información de cámara / vista (posición de vista)
+normal matrix (or transformed normals)
+texture (sampler2D)
+light information (direction, colors, shininess, specularStrength)
+camera / view information (view position)
 ```
 
-Requisitos:
+Requirements:
 
-- La textura de B es el color base; la iluminación la modula, no la tapa.
-- `shininess` y `specularStrength` deben tener efecto visible.
-- La textura y la iluminación son sistemas **independientes**: nunca uses una
-  textura estática para fingir el especular.
+- The B texture is the base color; the lighting modulates it, it does not cover it.
+- `shininess` and `specularStrength` must have a visible effect.
+- Texture and lighting are **independent** systems: never use a static texture
+  to fake the specular.
 
-Esqueleto inicial en `src/model/phong.vert` y `src/model/phong.frag`; complétalo
-y verifícalo.
+Initial skeleton in `src/model/phong.vert` and `src/model/phong.frag`; complete
+and verify it.
 
-## Pruebas mínimas (sección C de docs/TEST_PLAN.md)
+## Minimal tests (section C of docs/TEST_PLAN.md)
 
-- El OBJ carga local y no depende de internet en ejecución.
-- El OBJ tiene `vt` y las caras referencian UV.
-- Un checkerboard demuestra que el UV mapping funciona.
-- La imagen no sale en blanco, estirada ni invertida.
-- Orientación, escala y normales correctas.
-- Apagar difusa / ambiente / variar `shininess` produce cambios visibles.
-- Ambiente, difusa y especular se calculan explícitamente en el shader.
-- La textura sigue visible con iluminación activada.
+- The OBJ loads locally and does not depend on the internet at runtime.
+- The OBJ has `vt` and the faces reference UV.
+- A checkerboard demonstrates that UV mapping works.
+- The image does not come out blank, stretched or inverted.
+- Correct orientation, scale and normals.
+- Turning diffuse / ambient off or varying `shininess` produces visible changes.
+- Ambient, diffuse and specular are computed explicitly in the shader.
+- The texture remains visible with lighting enabled.
 
-## Cómo avanzas sin bloquearte
+## How you progress without blocking
 
-Usa un checkerboard generado por código como textura temporal hasta que la
-textura dinámica de Ariadna esté lista. Solo necesitas respetar que
-`setTexture()` recibe una `p5.Image`.
+Use a code-generated checkerboard as a temporary texture until Ariadna's dynamic
+texture is ready. You only need to honor that `setTexture()` receives a
+`p5.Image`.
 
-## Qué NO debes hacer
+## What you must NOT do
 
-- No integrar un modelo sin licencia registrada.
-- No calcular reacción-difusión ni paletas aquí.
-- No depender de una URL remota para el modelo.
-- No sustituir la iluminación por una textura pre-sombreada.
+- Do not integrate a model without a recorded license.
+- Do not compute reaction-diffusion or palettes here.
+- Do not depend on a remote URL for the model.
+- Do not replace the lighting with a pre-shaded texture.

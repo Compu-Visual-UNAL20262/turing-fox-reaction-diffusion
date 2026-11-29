@@ -1,85 +1,85 @@
-# Contrato de integración
+# Integration contract
 
-Define exactamente cómo pasan los datos entre módulos. Junto con
-`docs/INTERFACES.md` es la **fuente de verdad**: ningún integrante asume cómo
-funciona otro módulo por dentro; solo depende de lo escrito aquí.
+Defines exactly how data passes between modules. Together with
+`docs/INTERFACES.md` it is the **source of truth**: no member assumes how
+another module works internally; they only depend on what is written here.
 
-Si una implementación necesita cambiar un contrato:
+If an implementation needs to change a contract:
 
-1. documentar la razón;
-2. modificar `docs/INTERFACES.md`;
-3. modificar este archivo;
-4. actualizar los consumidores afectados;
-5. indicarlo explícitamente en el Pull Request.
+1. document the reason;
+2. modify `docs/INTERFACES.md`;
+3. modify this file;
+4. update the affected consumers;
+5. state it explicitly in the Pull Request.
 
-## Flujo de datos completo
+## Full data flow
 
 ```text
 State (Angel)
-  │  parámetros: feed, kill, dt, stepsPerFrame, paused, palette
+  │  parameters: feed, kill, dt, stepsPerFrame, paused, palette
   ▼
 ReactionDiffusion (Farid)
   │  getB()
   ▼
-Float32Array B   (longitud width*height, orden y*width + x, valores 0..1)
+Float32Array B   (length width*height, order y*width + x, values 0..1)
   ▼
 TextureGenerator (Ariadna)
   │  updateFromField(B) → getImage()
   ▼
-p5.Image         (textura dinámica, se reutiliza; no se recrea por frame)
+p5.Image         (dynamic texture, reused; not recreated per frame)
   ▼
-AnimalRenderer (Deivid)
+AnimalRenderer (Nicolas)
   │  setTexture(image) + setLighting(...) + draw()
   ▼
 Phong Shader (phong.vert / phong.frag)
   ▼
-Canvas WEBGL
+WEBGL canvas
 ```
 
-El control fluye en sentido inverso solo como acciones:
+Control flows in the reverse direction only as actions:
 
 ```text
-ControlPanel (Ariadna) --onAction--> App (Angel) --> State --> módulos
+ControlPanel (Ariadna) --onAction--> App (Angel) --> State --> modules
 ```
 
-## Contratos por módulo
+## Per-module contracts
 
 ### ReactionDiffusion (Farid)
 
 | | |
 |---|---|
-| Entrada | `width`, `height`, `params` ({ DA, DB, feed, kill, dt }) |
-| Salida | `Float32Array B` de longitud `width*height`, orden `y*width + x`, valores finitos 0..1 |
-| Métodos | `step(n)`, `setParameters(p)`, `reset(opts)`, `randomize(seed)`, `getB()` |
-| No hace | p5, DOM, color, geometría |
+| Input | `width`, `height`, `params` ({ DA, DB, feed, kill, dt }) |
+| Output | `Float32Array B` of length `width*height`, order `y*width + x`, finite values 0..1 |
+| Methods | `step(n)`, `setParameters(p)`, `reset(opts)`, `randomize(seed)`, `getB()` |
+| Does not do | p5, DOM, color, geometry |
 
 ### TextureGenerator (Ariadna)
 
 | | |
 |---|---|
-| Entrada | `Float32Array B` (mismo formato y orden que arriba) |
-| Salida | `p5.Image` (misma instancia reutilizada) |
-| Métodos | `setPalette(name)`, `updateFromField(B)`, `getImage()` |
-| No hace | simulación, modelo 3D |
+| Input | `Float32Array B` (same format and order as above) |
+| Output | `p5.Image` (same instance reused) |
+| Methods | `setPalette(name)`, `updateFromField(B)`, `getImage()` |
+| Does not do | simulation, 3D model |
 
-### AnimalRenderer (Deivid)
+### AnimalRenderer (Nicolas)
 
 | | |
 |---|---|
-| Entrada | `texture` (p5.Image), `lighting` (objeto), cámara (p5 / orbitControl) |
-| Salida | rana 3D renderizada en el canvas WEBGL |
-| Métodos | `setTexture(image)`, `setLighting(cfg)`, `draw()` |
-| No hace | química, paletas |
+| Input | `texture` (p5.Image), `lighting` (object), camera (p5 / orbitControl) |
+| Output | 3D fox rendered on the WEBGL canvas |
+| Methods | `setTexture(image)`, `setLighting(cfg)`, `draw()` |
+| Does not do | chemistry, palettes |
 
 ### ControlPanel (Ariadna)
 
 | | |
 |---|---|
-| Entrada | `ui.update(state)` (snapshot plano del estado) |
-| Salida | acciones vía `onAction(action)` |
-| No hace | tocar arrays del solver, llamar al shader |
+| Input | `ui.update(state)` (flat snapshot of the state) |
+| Output | actions via `onAction(action)` |
+| Does not do | touch the solver arrays, call the shader |
 
-Acciones (forma canónica `{ type, ... }`):
+Actions (canonical form `{ type, ... }`):
 
 ```text
 { type: 'parameter', key: 'feed'|'kill', value }     // SET_FEED / SET_KILL
@@ -91,7 +91,7 @@ Acciones (forma canónica `{ type, ... }`):
 { type: 'simulation', action: 'pause'|'resume' }     // TOGGLE_PAUSE
 ```
 
-## Orden del frame (App, Angel)
+## Frame order (App, Angel)
 
 ```text
 if (!state.paused) rd.step(state.stepsPerFrame);
@@ -101,10 +101,11 @@ animal.setTexture(textureGen.getImage());
 animal.draw();
 ```
 
-## Invariantes que nadie debe romper
+## Invariants no one may break
 
-- La forma y el orden del array B (`y*width + x`) son fijos.
-- La textura se genera desde B; nunca es una imagen descargada.
-- La iluminación Phong es independiente de la textura.
-- La UI nunca escribe directamente en el solver ni en el shader.
-- El estado global vive solo en `State.js`; `config.js` da los valores por defecto.
+- The shape and order of the B array (`y*width + x`) are fixed.
+- The texture is generated from B; it is never a downloaded image.
+- Phong lighting is independent of the texture.
+- The UI never writes directly to the solver or the shader.
+- The global state lives only in `State.js`; `config.js` provides the default
+  values.

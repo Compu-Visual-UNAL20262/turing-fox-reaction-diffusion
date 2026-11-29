@@ -1,33 +1,48 @@
-# Registro de recursos externos
+# Record of external resources
 
-## Modelo 3D de rana
+## 3D fox model
 
-Completar esta ficha antes de integrar el modelo en la rama principal.
+Complete this record before integrating the model into the main branch.
 
-| Campo | Valor |
+| Field | Value |
 |---|---|
-| Nombre del modelo | Pendiente |
-| Autor | Pendiente |
-| Página de descarga / URL original | Pendiente |
-| Licencia | Pendiente — no integrar hasta verificar |
-| Archivo local | `assets/models/frog.obj` |
-| Archivos auxiliares (`.mtl`, texturas) | Pendiente |
-| Coordenadas UV (`vt`) | Sí / No — verificar |
-| Normales (`vn`) | Sí / No — verificar |
-| Atribución requerida | Pendiente |
+| Model name | Pending |
+| Author | Pending |
+| Download page / original URL | Pending |
+| License | Pending — do not integrate until verified |
+| Local file | `assets/models/Fox.obj` |
+| Auxiliary files (`.mtl`, textures) | `Fox.mtl` — **declared by the OBJ but not present** (see below) |
+| UV coordinates (`vt`) | Yes — verified (664 `vt` entries, faces use `v/vt/vn`) |
+| Normals (`vn`) | Yes — verified (1988 `vn` entries) |
+| Attribution required | Pending |
 
-## Condiciones para aceptar el recurso
+> **SOURCE/LICENSE INFORMATION NOT VERIFIED.** The source, author, URL and
+> license of `Fox.obj` are unknown and must be filled in from the real
+> provenance before integration. Do not invent or infer a license from a
+> filename or website.
 
-1. La licencia permite el uso académico previsto y se respetan sus condiciones de atribución.
-2. Se descarga una copia local al repositorio; la app no solicita el modelo a una web al ejecutarse.
-3. El OBJ tiene UV verificables (`vt`) y las caras usan referencias a UV.
-4. Se conservan los archivos auxiliares que realmente necesite el OBJ.
-5. No se suben archivos de procedencia dudosa ni modelos sin licencia clara.
+> **ASSET DEPENDENCY REQUIRES RESOLUTION.** `Fox.obj` declares
+> `mtllib Fox.mtl` and `usemtl Fox_Mat`, but `assets/models/Fox.mtl` is not in
+> the repository. Resolve this before integration by either adding the licensed
+> `Fox.mtl`, or verifying at runtime that p5 `loadModel()` works without it (the
+> skin color comes from the Gray-Scott texture, so the material may be
+> cosmetically unnecessary). Do not fabricate the file.
 
-## Fuentes técnicas
+## Conditions to accept the resource
+
+1. The license allows the intended academic use and its attribution conditions
+   are respected.
+2. A local copy is downloaded into the repository; the app does not request the
+   model from a website when it runs.
+3. The OBJ has verifiable UV (`vt`) and the faces reference UV.
+4. The auxiliary files the OBJ actually needs are kept.
+5. Files of dubious provenance or models without a clear license are not
+   uploaded.
+
+## Technical sources
 
 - Karl Sims, *Reaction-Diffusion Tutorial*: https://www.karlsims.com/rd.html
-- Video de referencia del enunciado: https://www.youtube.com/watch?v=alH3yc6tX98
+- Reference video from the brief: https://www.youtube.com/watch?v=alH3yc6tX98
 - p5.js `loadModel()`: https://p5js.org/reference/p5/loadModel/
 - p5.js `texture()`: https://p5js.org/reference/p5/texture/
 - p5.js `textureMode()`: https://p5js.org/reference/p5/textureMode/

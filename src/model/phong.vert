@@ -1,8 +1,8 @@
-// PLACEHOLDER del vertex shader Phong. Responsable: Deivid.
+// PLACEHOLDER of the Phong vertex shader. Owner: Nicolas.
 //
-// Pasa posicion, normal y UV al fragment shader. Deivid debe completar la
-// transformacion de normales a espacio de mundo/vista para el calculo Phong.
-// No usar aun en el render: el AnimalRenderer dibuja una esfera provisional.
+// Passes position, normal and UV to the fragment shader. Nicolas must complete
+// the transformation of normals to world/view space for the Phong computation.
+// Not used in the render yet: the AnimalRenderer draws a provisional sphere.
 
 precision highp float;
 

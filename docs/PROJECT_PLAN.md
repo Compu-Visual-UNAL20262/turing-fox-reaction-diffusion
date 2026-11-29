@@ -1,42 +1,49 @@
-# Plan de proyecto y reparto del trabajo
+# Project plan and work split
 
-## 1. Propósito
+## 1. Purpose
 
-Construir una aplicación interactiva en p5.js que muestre una **rana 3D** cuya piel esté cubierta por una textura producida en tiempo real mediante el modelo Gray–Scott de reacción-difusión. La superficie debe usar UV mapping y la escena debe incluir iluminación Phong.
+Build an interactive p5.js application that shows a **3D fox** whose skin is
+covered by a texture produced in real time by the Gray–Scott reaction-diffusion
+model. The surface must use UV mapping and the scene must include Phong
+lighting.
 
-## 2. Alcance obligatorio
+## 2. Required scope
 
-- Implementar la simulación numérica Gray–Scott sobre una cuadrícula 2D.
-- Convertir el campo de concentración B en una imagen/ textura que se actualice mientras corre la simulación.
-- Aplicar esa textura a una malla de rana 3D. Preferencia: OBJ local con coordenadas UV verificadas.
-- Implementar iluminación Phong con componentes ambiente, difusa y especular.
-- Crear controles visibles para modificar patrón, colores y velocidad; permitir reiniciar y aleatorizar.
-- Entregar código modular, instrucciones de ejecución, fuentes y evidencia de pruebas.
+- Implement the Gray–Scott numeric simulation on a 2D grid.
+- Convert the B concentration field into an image/texture that updates while
+  the simulation runs.
+- Apply that texture to a 3D fox mesh. Preference: local OBJ with verified UV
+  coordinates.
+- Implement Phong lighting with ambient, diffuse and specular components.
+- Create visible controls to modify pattern, colors and speed; allow reset and
+  randomize.
+- Deliver modular code, run instructions, sources and test evidence.
 
-## 3. Fuera de alcance
+## 3. Out of scope
 
-- No se exige una simulación química físicamente exacta ni partículas individuales.
-- No se exige una interfaz compleja, almacenamiento de configuraciones o backend.
-- No se acepta una imagen estática descargada como sustituto de la simulación.
-- No se exige un rig, animación esquelética ni movimiento anatómico de la rana.
+- A physically exact chemical simulation or individual particles is not required.
+- A complex interface, configuration storage or backend is not required.
+- A downloaded static image is not accepted as a substitute for the simulation.
+- A rig, skeletal animation or anatomical motion of the fox is not required.
 
-## 4. Decisiones técnicas cerradas
+## 4. Closed technical decisions
 
-| Tema | Decisión del equipo |
+| Topic | Team decision |
 |---|---|
-| Lenguaje/librería | JavaScript + p5.js |
-| Render 3D | `WEBGL` |
-| Animal | Rana |
-| Simulación | Gray–Scott, dos campos A y B |
-| Resolución inicial | 256 × 256 celdas; reducir si el rendimiento lo requiere |
-| Valores iniciales | DA = 1.0, DB = 0.5, feed = 0.055, kill = 0.062, Δt = 1.0 |
-| Laplaciano | 3×3: centro −1; cardinales 0.20; diagonales 0.05 |
-| Textura | `p5.Image` actualizado desde B; paletas aplicadas únicamente al color |
-| Malla | OBJ local con UV; alternativa permitida: geometría propia con UV definidos y documentados |
-| Iluminación | Shader GLSL Phong explícito (ambiente + difuso + especular) |
-| Resolución de conflicto | El contrato de `docs/INTERFACES.md` prevalece; cualquier cambio se acuerda en equipo |
+| Language/library | JavaScript + p5.js |
+| 3D render | `WEBGL` |
+| Animal | Fox |
+| Simulation | Gray–Scott, two fields A and B |
+| Initial resolution | 256 × 256 cells; reduce if performance requires it |
+| Initial values | DA = 1.0, DB = 0.5, feed = 0.055, kill = 0.062, Δt = 1.0 |
+| Laplacian | 3×3: center −1; cardinals 0.20; diagonals 0.05 |
+| Texture | `p5.Image` updated from B; palettes applied only to color |
+| Mesh | Local OBJ with UV; permitted alternative: custom geometry with defined and documented UV |
+| Lighting | Explicit Phong GLSL shader (ambient + diffuse + specular) |
+| Conflict resolution | The `docs/INTERFACES.md` contract prevails; any change is agreed as a team |
 
-El solver implementa estas ecuaciones, usando valores de A y B de la generación anterior para calcular la siguiente:
+The solver implements these equations, using the A and B values from the
+previous generation to compute the next one:
 
 ```text
 dA/dt = DA * Laplacian(A) - A*B*B + feed*(1-A)
@@ -46,99 +53,131 @@ A_next = A + dt * dA/dt
 B_next = B + dt * dB/dt
 ```
 
-Los valores y el stencil inicial corresponden a los ejemplos de Karl Sims. La misma referencia da presets de ejemplo para mitosis (`feed=0.0367`, `kill=0.0649`) y coral (`feed=0.0545`, `kill=0.062`). No se deben presentar esos presets como patrones garantizados en todas las resoluciones: deben probarse y ajustarse visualmente.
+The values and the initial stencil match the Karl Sims examples. The same
+reference gives example presets for mitosis (`feed=0.0367`, `kill=0.0649`) and
+coral (`feed=0.0545`, `kill=0.062`). Those presets must not be presented as
+patterns guaranteed at every resolution: they must be tested and tuned
+visually.
 
-## 5. Reparto de responsabilidades
+## 5. Responsibility split
 
-### Angel — integración y arquitectura
+### Angel — integration and architecture
 
-**Responsabilidad:** que los módulos funcionen como una sola aplicación.
+**Responsibility:** make the modules work as a single application.
 
-**Archivos principales:** `src/main.js`, `src/app.js`, `src/config.js`, `README.md`, `docs/` y pruebas de integración.
+**Main files:** `src/main.js`, `src/app.js`, `src/config.js`, `README.md`,
+`docs/` and integration tests.
 
-**Tareas:**
-- Crear el proyecto base y asegurar que `npm install` y `npm run dev` funcionen.
-- Mantener el estado común de la aplicación y conectar solver, textura, renderer y UI.
-- Implementar el ciclo de actualización: simular → actualizar textura → renderizar rana.
-- Definir errores de carga, estado de pausa y valores iniciales.
-- Revisar PR, ejecutar pruebas integradas y preparar la demostración final.
+**Tasks:**
+- Create the base project and make sure `npm install` and `npm run dev` work.
+- Keep the application's shared state and wire solver, texture, renderer and UI.
+- Implement the update cycle: simulate → update texture → render fox.
+- Define load errors, pause state and initial values.
+- Review PRs, run integration tests and prepare the final demo.
 
-**Entregable verificable:** aplicación ejecutable con todos los módulos conectados; README de instalación; checklist de integración aprobado.
+**Verifiable deliverable:** runnable application with all modules connected;
+installation README; approved integration checklist.
 
-**No debe hacer:** reescribir el solver de Farid, el shader de Deivid o el generador de Ariadna sin coordinarlo.
+**Must not do:** rewrite Farid's solver, Nicolas's shader or Ariadna's generator
+without coordinating.
 
-### Farid — núcleo Reaction-Diffusion
+### Farid — Reaction-Diffusion core
 
-**Responsabilidad:** producir correctamente los campos A y B.
+**Responsibility:** produce the A and B fields correctly.
 
-**Archivos principales:** `src/core/ReactionDiffusion.js`, `tests/reaction-diffusion.test.js`.
+**Main files:** `src/core/ReactionDiffusion.js`, `tests/reaction-diffusion.test.js`.
 
-**Tareas:**
-- Implementar las ecuaciones Gray–Scott con buffers actual/siguiente separados.
-- Implementar el laplaciano 3×3 especificado.
-- Inicializar A=1, B=0 y sembrar una o varias regiones de B.
-- Exponer parámetros `DA`, `DB`, `feed`, `kill`, `dt` y pasos por actualización.
-- Crear reset y aleatorización reproducible mediante semilla opcional.
-- Probar que los valores se mantienen finitos y acotados; documentar el rango usado.
+**Tasks:**
+- Implement the Gray–Scott equations with separate current/next buffers.
+- Implement the specified 3×3 Laplacian.
+- Initialize A=1, B=0 and seed one or more regions of B.
+- Expose parameters `DA`, `DB`, `feed`, `kill`, `dt` and steps per update.
+- Create reset and reproducible randomization via an optional seed.
+- Test that values stay finite and bounded; document the range used.
 
-**Entregable verificable:** clase independiente de p5 que devuelve el campo B como `Float32Array`, con pruebas y una demo mínima de visualización 2D.
+**Verifiable deliverable:** p5-independent class that returns the B field as a
+`Float32Array`, with tests and a minimal 2D visualization demo.
 
-**Puede avanzar en paralelo:** usar datos de prueba o una matriz artificial mientras Ariadna prepara el renderizador.
+**Can progress in parallel:** use test data or an artificial matrix while
+Ariadna prepares the renderer.
 
-### Deivid — rana 3D, UV y Phong
+### Nicolas — 3D fox, UV and Phong
 
-**Responsabilidad:** mostrar una malla de rana correctamente texturizada e iluminada.
+**Responsibility:** show a fox mesh correctly textured and lit.
 
-**Archivos principales:** `src/model/AnimalRenderer.js`, `src/model/phong.vert`, `src/model/phong.frag`, `assets/models/` y `docs/ASSET_SOURCES.md`.
+**Main files:** `src/model/AnimalRenderer.js`, `src/model/phong.vert`,
+`src/model/phong.frag`, `assets/models/` and `docs/ASSET_SOURCES.md`.
 
-**Tareas:**
-- Conseguir un modelo OBJ de rana con licencia compatible, o crear/ajustar una malla propia.
-- Verificar que el OBJ contiene coordenadas UV (`vt`) y que las caras hacen referencia a ellas.
-- Incluir el archivo local y los archivos auxiliares requeridos; no depender de una URL remota en tiempo de ejecución.
-- Cargar, normalizar, orientar y escalar la malla.
-- Implementar shader Phong explícito que use UV, normales y la textura recibida.
-- Verificar normales, orientación de textura, costuras UV y respuesta de los brillos.
+**Tasks:**
+- Obtain a fox OBJ model with a compatible license, or create/adjust a custom
+  mesh.
+- Verify that the OBJ contains UV coordinates (`vt`) and that the faces
+  reference them.
+- Include the local file and any auxiliary files required; do not depend on a
+  remote URL at runtime.
+- Load, normalize, orient and scale the mesh.
+- Implement an explicit Phong shader that uses UV, normals and the received
+  texture.
+- Verify normals, texture orientation, UV seams and highlight response.
 
-**Entregable verificable:** rana de prueba que recibe una textura checkerboard estática, luego una textura dinámica, y muestra iluminación ambiente, difusa y especular claramente diferenciables.
+**Verifiable deliverable:** test fox that receives a static checkerboard
+texture, then a dynamic texture, and shows ambient, diffuse and specular
+lighting that are clearly distinguishable.
 
-**Alternativa:** si no se consigue un OBJ con UV utilizable, avisar al equipo y construir una rana con esferas/elipsoides, cajas y cilindros (opción permitida por el enunciado). Cada primitiva visible debe recibir la textura; si se construye una malla personalizada, sus UV deben estar definidos y demostrados.
+**Alternative:** if a usable OBJ with UV cannot be obtained, notify the team and
+build a fox from spheres/ellipsoids, boxes and cylinders (an option allowed by
+the brief). Each visible primitive must receive the texture; if a custom mesh
+is built, its UVs must be defined and demonstrated.
 
-### Ariadna — textura dinámica e interfaz
+### Ariadna — dynamic texture and interface
 
-**Responsabilidad:** convertir la salida matemática en una textura legible y permitir personalizarla.
+**Responsibility:** turn the mathematical output into a readable texture and
+allow customizing it.
 
-**Archivos principales:** `src/texture/TextureGenerator.js`, `src/ui/ControlPanel.js`, `src/styles.css`.
+**Main files:** `src/texture/TextureGenerator.js`, `src/ui/ControlPanel.js`,
+`src/styles.css`.
 
-**Tareas:**
-- Recibir el campo B y convertir cada celda en RGBA.
-- Crear y actualizar una `p5.Image` sin recrearla innecesariamente en cada frame.
-- Implementar paletas intercambiables (rana/verde, océano/azul, lava, monocromo).
-- Crear botones de presets (base, coral, mitosis), reset, randomize y pausa/reanudación.
-- Crear sliders de `feed`, `kill` y velocidad (pasos de simulación por frame).
-- Emitir cambios mediante callbacks; no modificar directamente el solver ni el renderer.
-- Mostrar los valores activos en la interfaz.
+**Tasks:**
+- Receive the B field and convert each cell into RGBA.
+- Create and update a `p5.Image` without needlessly recreating it each frame.
+- Implement swappable palettes (frog/green, ocean/blue, lava, monochrome).
+- Create preset buttons (default, coral, mitosis), reset, randomize and
+  pause/resume.
+- Create sliders for `feed`, `kill` and speed (simulation steps per frame).
+- Emit changes via callbacks; do not directly modify the solver or the renderer.
+- Show the active values in the interface.
 
-**Entregable verificable:** textura actualizada en una vista 2D de prueba y panel funcional conectado a un estado simulado de prueba.
+**Verifiable deliverable:** texture updated in a 2D test view and a working
+panel connected to a simulated test state.
 
-## 6. Trabajo en paralelo y dependencias
+## 6. Parallel work and dependencies
 
-| Trabajo | Puede empezar con | Depende de |
+| Work | Can start with | Depends on |
 |---|---|---|
-| Farid: solver | Contrato de este documento | Ninguno |
-| Deivid: modelo + shader | Textura checkerboard temporal | Ruta/forma final de la textura para integración |
-| Ariadna: textura + UI | Matriz B simulada y callbacks definidos | Solver real para prueba final |
-| Angel: app shell | Interfaces de este documento | Los cuatro módulos para integración final |
+| Farid: solver | This document's contract | None |
+| Nicolas: model + shader | Temporary checkerboard texture | Final texture path/shape for integration |
+| Ariadna: texture + UI | Simulated B matrix and defined callbacks | Real solver for final test |
+| Angel: app shell | This document's interfaces | All four modules for final integration |
 
-**Regla de desbloqueo:** cada desarrollador debe crear un pequeño stub/mock para que otro pueda integrar sin esperar el módulo terminado.
+**Unblocking rule:** each developer must create a small stub/mock so another
+can integrate without waiting for the finished module.
 
-## 7. Secuencia de hitos
+## 7. Milestone sequence
 
-1. **Hito 0 — contrato y repositorio:** estructura acordada, ramas creadas, proyecto base arranca.
-2. **Hito 1 — módulos aislados:** solver, textura/UI y rana/shader funcionan con datos de prueba.
-3. **Hito 2 — primera integración:** el campo B real actualiza la textura aplicada a la rana.
-4. **Hito 3 — personalización:** los controles modifican los parámetros reales y la apariencia.
-5. **Hito 4 — validación y entrega:** pruebas, README, fuentes/licencias, capturas y demo.
+1. **Milestone 0 — contract and repository:** agreed structure, branches
+   created, base project starts.
+2. **Milestone 1 — isolated modules:** solver, texture/UI and fox/shader work
+   with test data.
+3. **Milestone 2 — first integration:** the real B field updates the texture
+   applied to the fox.
+4. **Milestone 3 — customization:** the controls modify the real parameters and
+   the appearance.
+5. **Milestone 4 — validation and delivery:** tests, README, sources/licenses,
+   screenshots and demo.
 
-## 8. Criterio de finalización
+## 8. Completion criterion
 
-El proyecto solo se considera terminado cuando cumple todos los criterios de aceptación de `docs/TEST_PLAN.md`, obtiene al menos 75/100 en `docs/RUBRIC.md` y no tiene defectos críticos (pantalla vacía, textura estática, malla sin UV o shader sin iluminación especular).
+The project is only considered finished when it meets all the acceptance
+criteria of `docs/TEST_PLAN.md`, scores at least 75/100 in `docs/RUBRIC.md` and
+has no critical defects (empty screen, static texture, mesh without UV or
+shader without specular lighting).

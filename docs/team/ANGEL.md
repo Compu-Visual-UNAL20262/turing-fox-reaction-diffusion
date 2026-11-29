@@ -1,21 +1,21 @@
-# ANGEL — Arquitectura e integración
+# ANGEL — Architecture and integration
 
-> Tu guía personal de trabajo. Si algo en este documento contradice
-> `docs/INTERFACES.md` o `docs/INTEGRATION_CONTRACT.md`, esos dos mandan y hay
-> que corregir este archivo.
+> Your personal work guide. If anything in this document contradicts
+> `docs/INTERFACES.md` or `docs/INTEGRATION_CONTRACT.md`, those two win and this
+> file must be corrected.
 
-## Tu responsabilidad
+## Your responsibility
 
-- Arquitectura general del proyecto.
-- Estado global (`src/core/State.js`) y configuración (`src/config.js`).
-- Ciclo de la aplicación (`src/app.js`, `src/main.js`).
-- Integración de las ramas del equipo.
-- Revisión de Pull Requests.
-- Pruebas de integración.
-- Resolución de conflictos entre módulos.
-- Preparación de la entrega final (README, demo, capturas).
+- Overall project architecture.
+- Global state (`src/core/State.js`) and configuration (`src/config.js`).
+- Application cycle (`src/app.js`, `src/main.js`).
+- Integration of the team branches.
+- Pull Request review.
+- Integration tests.
+- Conflict resolution between modules.
+- Preparation of the final delivery (README, demo, screenshots).
 
-## Archivos que te pertenecen
+## Files that belong to you
 
 ```text
 src/app.js
@@ -31,18 +31,18 @@ tests/
 README.md
 ```
 
-No modificas directamente los módulos de los demás (`ReactionDiffusion.js`,
+You do not directly modify the others' modules (`ReactionDiffusion.js`,
 `TextureGenerator.js`, `AnimalRenderer.js`, `phong.*`, `ControlPanel.js`,
-`styles.css`) salvo durante una integración o una corrección acordada con su
-dueño, y siempre dejándolo claro en el PR.
+`styles.css`) except during an integration or an agreed fix with their owner,
+always making it clear in the PR.
 
-## Rama de trabajo
+## Working branch
 
 ```text
 feature/angel-app-integration
 ```
 
-## Flujo de integración del proyecto
+## Project integration flow
 
 ```text
 Farid
@@ -51,64 +51,64 @@ Reaction-Diffusion (Float32Array B)
   ↓
 Ariadna
   ↓
-Texture (p5.Image desde B)
+Texture (p5.Image from B)
   ↓
-Deivid
+Nicolas
   ↓
 3D + UV + Phong
   ↓
 Angel
   ↓
-Integración
+Integration
   ↓
 main
 ```
 
-## Cómo revisas cada Pull Request
+## How you review each Pull Request
 
-Revisa todo PR contra estos cuatro documentos, en este orden:
+Review every PR against these documents, in this order:
 
-1. `docs/INTERFACES.md` — ¿respeta la firma pública del módulo?
-2. `docs/INTEGRATION_CONTRACT.md` — ¿los datos entran y salen con el formato acordado?
-3. `docs/TEST_PLAN.md` — ¿cumple las pruebas de su sección?
-4. `docs/RUBRIC.md` — ¿aporta la evidencia que da puntaje?
-5. `docs/WORKFLOW.md` — ¿sigue convención de ramas, commits y checklist de PR?
+1. `docs/INTERFACES.md` — does it honor the module's public signature?
+2. `docs/INTEGRATION_CONTRACT.md` — do the data enter and leave in the agreed format?
+3. `docs/TEST_PLAN.md` — does it meet the tests in its section?
+4. `docs/RUBRIC.md` — does it provide the evidence that earns points?
+5. `docs/WORKFLOW.md` — does it follow the branch, commit and PR-checklist conventions?
 
-Rechaza (pide cambios) si:
+Reject (request changes) if:
 
-- cambia una interfaz pública sin actualizar `INTERFACES.md` y `INTEGRATION_CONTRACT.md`;
-- la UI toca directamente los arrays del solver;
-- la textura se descarga en vez de generarse desde B;
-- no hay iluminación especular identificable (cuando aplica a ese PR);
-- `npm run build` falla o hay errores de consola.
+- it changes a public interface without updating `INTERFACES.md` and `INTEGRATION_CONTRACT.md`;
+- the UI touches the solver arrays directly;
+- the texture is downloaded instead of generated from B;
+- there is no identifiable specular lighting (when it applies to that PR);
+- `npm run build` fails or there are console errors.
 
-## Orden de integración (merges a main)
+## Integration order (merges to main)
 
-1. **PR #1 — Farid:** solver Gray-Scott real.
-2. **PR #2 — Ariadna:** B → textura (paletas).
-3. **PR #3 — Deivid:** OBJ + UV + Phong.
-4. **PR #4 — Ariadna:** UI final (presets, sliders, controles).
-5. **PR #5 — Angel:** integración, pruebas, documentación y entrega.
+1. **PR #1 — Farid:** real Gray-Scott solver.
+2. **PR #2 — Ariadna:** B → texture (palettes).
+3. **PR #3 — Nicolas:** OBJ + UV + Phong.
+4. **PR #4 — Ariadna:** final UI (presets, sliders, controls).
+5. **PR #5 — Angel:** integration, tests, documentation and delivery.
 
-No integres los cinco a la vez. Mergea en orden, ejecutando el checklist de
-`tests/integration-test.md` después de cada merge.
+Do not integrate all five at once. Merge in order, running the
+`tests/integration-test.md` checklist after each merge.
 
-## Tu trabajo técnico en Milestone 0.5 (esta iteración)
+## Your technical work in Milestone 0.5 (this iteration)
 
-Ya está hecho: documentación del equipo, contrato de integración, políticas de
-assets, plantilla de PR y checklist de integración. No implementas el solver,
-el modelo ni la UI definitivos.
+Already done: team documentation, integration contract, asset policies, PR
+template and integration checklist. You do not implement the final solver,
+model or UI.
 
-## Tu trabajo técnico siguiente (cuando lleguen los PR)
+## Your next technical work (when the PRs arrive)
 
-- Mantener `State.js` y `config.js` como única fuente de parámetros.
-- Conectar en `app.js` las implementaciones reales a medida que entran.
-- Sustituir placeholders por módulos reales sin cambiar el ciclo del frame.
-- Medir FPS y registrar resolución / pasos por frame usados.
+- Keep `State.js` and `config.js` as the single source of parameters.
+- Wire the real implementations into `app.js` as they come in.
+- Replace placeholders with real modules without changing the frame cycle.
+- Measure FPS and record the resolution / steps per frame used.
 
-## Qué NO debes hacer
+## What you must NOT do
 
-- No reescribir el solver de Farid, el shader de Deivid ni el generador de Ariadna sin coordinarlo.
-- No introducir frameworks (React, Three.js), backend ni dependencias nuevas.
-- No cambiar Vite por otra herramienta.
-- No romper los nombres de archivos ni los contratos existentes.
+- Do not rewrite Farid's solver, Nicolas's shader or Ariadna's generator without coordinating.
+- Do not introduce frameworks (React, Three.js), a backend or new dependencies.
+- Do not swap Vite for another tool.
+- Do not break file names or existing contracts.

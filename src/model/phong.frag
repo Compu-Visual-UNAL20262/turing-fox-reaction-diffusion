@@ -1,8 +1,8 @@
-// PLACEHOLDER del fragment shader Phong. Responsable: Deivid.
+// PLACEHOLDER of the Phong fragment shader. Owner: Nicolas.
 //
-// Debe implementar explicitamente: ambiente + difuso + especular, usando la
-// textura dinamica como color base. El esqueleto de abajo muestra la forma
-// esperada (ver docs/INTERFACES.md seccion 4). Deivid completa y verifica.
+// Must explicitly implement: ambient + diffuse + specular, using the dynamic
+// texture as the base color. The skeleton below shows the expected form
+// (see docs/INTERFACES.md section 4). Nicolas completes and verifies it.
 //
 //   I = ka*Ia + kd*Il*max(dot(N,L),0) + ks*Il*pow(max(dot(R,V),0), shininess)
 

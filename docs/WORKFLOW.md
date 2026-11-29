@@ -1,91 +1,93 @@
-# Flujo de trabajo del equipo
+# Team workflow
 
-## Ramas
+## Branches
 
-- `main`: versión estable e integrada.
-- `develop`: integración de módulos (opcional, si el equipo prefiere trabajar con dos ramas protegidas).
+- `main`: stable, integrated version.
+- `develop`: module integration (optional, if the team prefers two protected branches).
 - `feature/angel-app-integration`
 - `feature/farid-gray-scott`
-- `feature/deivid-frog-phong`
+- `feature/nicolas-fox-phong`
 - `feature/ariadna-texture-ui`
 
-> Nota de reconciliación (Milestone 0): el prompt inicial de Angel proponía
-> nombres más cortos (`feature/angel-foundation`, `feature/farid-reaction-diffusion`,
-> `feature/deivid-model-phong`, `feature/ariadna-texture-ui`). Se mantienen los
-> nombres de esta tabla por coherencia con el plan v1.0 ya acordado. Si el
-> equipo prefiere los nombres cortos, basta renombrar aquí y avisar; el mapeo es
-> uno a uno.
+> Reconciliation note (Milestone 0): Angel's initial prompt proposed shorter
+> names (`feature/angel-foundation`, `feature/farid-reaction-diffusion`,
+> `feature/nicolas-model-phong`, `feature/ariadna-texture-ui`). The names in this
+> table are kept for consistency with the already-agreed plan v1.0. If the team
+> prefers the short names, just rename here and notify; the mapping is
+> one-to-one.
 
-Cada integrante trabaja en su rama y abre un Pull Request hacia `develop` o `main`, según acuerde el equipo. No se trabaja directamente sobre `main`.
+Each member works on their branch and opens a Pull Request toward `develop` or
+`main`, as the team agrees. No one works directly on `main`.
 
-## Propiedad inicial de archivos
+## Initial file ownership
 
-| Integrante | Archivos que puede modificar directamente |
+| Member | Files they may modify directly |
 |---|---|
-| Angel | `src/main.js`, `src/app.js`, `src/config.js`, `src/core/State.js`, README y documentación de integración |
-| Farid | `src/core/ReactionDiffusion.js`, pruebas del solver |
-| Deivid | `src/model/*`, `assets/models/*`, ficha de licencia del modelo |
+| Angel | `src/main.js`, `src/app.js`, `src/config.js`, `src/core/State.js`, README and integration documentation |
+| Farid | `src/core/ReactionDiffusion.js`, solver tests |
+| Nicolas | `src/model/*`, `assets/models/*`, model license record |
 | Ariadna | `src/texture/*`, `src/ui/*`, `src/styles.css` |
 
-Los archivos compartidos (`INTERFACES.md`, `package.json`, `index.html`) se cambian coordinadamente. No se debe sobrescribir trabajo ajeno con commits amplios.
+Shared files (`INTERFACES.md`, `package.json`, `index.html`) are changed in a
+coordinated way. Do not overwrite others' work with broad commits.
 
 ## Commits
 
-Usar mensajes breves y descriptivos:
+Use short, descriptive messages:
 
 ```text
 feat(core): implement Gray-Scott solver
-feat(model): add frog OBJ and UV mapping
+feat(model): add fox OBJ and UV mapping
 feat(shader): implement Phong illumination
 feat(texture): update image from B field
 feat(ui): add presets and parameter controls
 fix(integration): synchronize preset state
- docs: describe asset license and setup
+docs: describe asset license and setup
 ```
 
-## Pull Request: checklist obligatorio
+## Pull Request: mandatory checklist
 
-- [ ] El módulo respeta `docs/INTERFACES.md`.
-- [ ] El código tiene nombres claros y comentarios donde la matemática/GLSL lo requiera.
-- [ ] Se probó de forma aislada con datos reales o un mock identificado.
-- [ ] No se incluyen archivos temporales ni dependencias innecesarias.
-- [ ] Se adjunta captura/video cuando el cambio es visual.
-- [ ] Se enumeran limitaciones conocidas.
+- [ ] The module honors `docs/INTERFACES.md`.
+- [ ] The code has clear names and comments where the math/GLSL requires it.
+- [ ] It was tested in isolation with real data or an identified mock.
+- [ ] No temporary files or unnecessary dependencies are included.
+- [ ] A screenshot/video is attached when the change is visual.
+- [ ] Known limitations are listed.
 
-## Acuerdos
+## Agreements
 
-1. No integrar un OBJ sin licencia registrada.
-2. No cambiar la forma del array B ni el orden de índices sin actualizar contratos.
-3. No hacer que la UI importe módulos internos del solver o renderer.
-4. No aceptar botones decorativos ni textura estática como finalización.
-5. Resolver conflictos hablando primero con el dueño del módulo.
-6. Al integrar, ejecutar el checklist de `docs/TEST_PLAN.md` y `tests/integration-test.md`.
+1. Do not integrate an OBJ without a recorded license.
+2. Do not change the shape of the B array or the index order without updating the contracts.
+3. Do not make the UI import solver or renderer internals.
+4. Do not accept decorative buttons or a static texture as completion.
+5. Resolve conflicts by talking first with the module owner.
+6. When integrating, run the checklist in `docs/TEST_PLAN.md` and `tests/integration-test.md`.
 
 ## Pull Requests
 
-Todo PR usa la plantilla `.github/pull_request_template.md` (GitHub la carga
-automáticamente). Angel revisa cada PR contra `docs/INTERFACES.md`,
-`docs/INTEGRATION_CONTRACT.md`, `docs/TEST_PLAN.md` y `docs/RUBRIC.md`.
+Every PR uses the `.github/pull_request_template.md` template (GitHub loads it
+automatically). Angel reviews each PR against `docs/INTERFACES.md`,
+`docs/INTEGRATION_CONTRACT.md`, `docs/TEST_PLAN.md` and `docs/RUBRIC.md`.
 
-## Orden de integración recomendado
+## Recommended integration order
 
-No integrar todo a la vez. Mergear en este orden, ejecutando
-`tests/integration-test.md` tras cada merge:
+Do not integrate everything at once. Merge in this order, running
+`tests/integration-test.md` after each merge:
 
-1. PR #1 — Farid: solver Gray-Scott.
-2. PR #2 — Ariadna: B → textura (paletas).
-3. PR #3 — Deivid: OBJ + UV + Phong.
-4. PR #4 — Ariadna: UI final.
-5. PR #5 — Angel: integración, pruebas y documentación.
+1. PR #1 — Farid: Gray-Scott solver.
+2. PR #2 — Ariadna: B → texture (palettes).
+3. PR #3 — Nicolas: OBJ + UV + Phong.
+4. PR #4 — Ariadna: final UI.
+5. PR #5 — Angel: integration, tests and documentation.
 
-## Protección de `main`
+## Protecting `main`
 
-Configurar en GitHub cuando el repo esté listo:
+Configure in GitHub when the repo is ready:
 
-- prohibir push directo a `main`;
-- requerir Pull Request y revisión antes del merge;
-- `main` como rama estable; Angel realiza los merges.
+- forbid direct pushes to `main`;
+- require a Pull Request and review before merge;
+- `main` as the stable branch; Angel performs the merges.
 
-## Guías individuales
+## Individual guides
 
-- `docs/team/ANGEL.md`, `docs/team/FARID.md`, `docs/team/DEIVID.md`, `docs/team/ARIADNA.md`.
+- `docs/team/ANGEL.md`, `docs/team/FARID.md`, `docs/team/NICOLAS.md`, `docs/team/ARIADNA.md`.

@@ -1,7 +1,7 @@
-# Dependencias
+# Dependencies
 node_modules/
 
-# Builds de Vite
+# Vite builds
 dist/
 dist-ssr/
 *.local
@@ -14,7 +14,7 @@ pnpm-debug.log*
 logs/
 *.log
 
-# Entornos
+# Environments
 .env
 .env.*
 !.env.example
@@ -29,13 +29,13 @@ logs/
 *.sln
 *.sw?
 
-# Sistema operativo
+# Operating system
 .DS_Store
 Thumbs.db
 
-# Documentos binarios generados (el .docx fuente se mantiene, no sus temporales)
+# Generated binary documents (the source .docx is kept, not its temp files)
 ~$*.docx
 
-# Cache de herramientas
+# Tool caches
 .cache/
 .vite/

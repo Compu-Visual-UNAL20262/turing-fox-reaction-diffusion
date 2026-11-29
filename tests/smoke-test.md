@@ -1,27 +1,27 @@
-# Smoke test manual — Milestone 0
+# Manual smoke test — Milestone 0
 
-Prueba rapida para confirmar que la base del proyecto arranca. No cubre los
-modulos definitivos (solver, textura, rana, Phong); eso llega en hitos
-posteriores (ver docs/TEST_PLAN.md).
+Quick check to confirm that the project base starts. It does not cover the
+final modules (solver, texture, fox, Phong); those arrive in later milestones
+(see docs/TEST_PLAN.md).
 
-## Pasos
+## Steps
 
 1. `npm install`
 2. `npm run dev`
-3. Abrir la URL que imprime Vite (por defecto http://localhost:5173).
+3. Open the URL that Vite prints (default http://localhost:5173).
 
-## Resultado esperado
+## Expected result
 
-- [ ] Se abre un canvas WEBGL a pantalla completa, fondo oscuro.
-- [ ] Se ve una esfera 3D provisional, texturizada con un patron animado en
-      escala de grises (placeholder del campo B).
-- [ ] La esfera se puede orbitar con el raton (`orbitControl`).
-- [ ] Arriba a la izquierda se ve el panel con feed/kill/speed/palette/estado.
-- [ ] El boton "Pausar / Reanudar" detiene y reanuda la animacion del patron.
-- [ ] La consola del navegador no muestra errores.
-- [ ] `npm run build` termina sin errores.
+- [ ] A full-screen WEBGL canvas opens, dark background.
+- [ ] A provisional 3D sphere is visible, textured with an animated grayscale
+      pattern (placeholder of the B field).
+- [ ] The sphere can be orbited with the mouse (`orbitControl`).
+- [ ] The top-left panel shows feed/kill/speed/palette/state.
+- [ ] The "Pause / Resume" button stops and resumes the pattern animation.
+- [ ] The browser console shows no errors.
+- [ ] `npm run build` finishes without errors.
 
-## Notas
+## Notes
 
-El patron NO es Gray-Scott real todavia: es un placeholder para verificar el
-flujo solver -> textura -> renderer. Lo reemplaza Farid en su rama.
+The pattern is NOT real Gray-Scott yet: it is a placeholder to verify the
+solver -> texture -> renderer flow. Farid replaces it in his branch.

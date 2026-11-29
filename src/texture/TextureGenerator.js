@@ -1,22 +1,22 @@
 /**
- * PLACEHOLDER del generador de textura. Responsable: Ariadna.
+ * PLACEHOLDER of the texture generator. Owner: Ariadna.
  *
- * Convierte el campo B del solver en una p5.Image reutilizable. Esta version
- * mantiene el contrato de docs/INTERFACES.md (seccion 3) y ofrece un mapeo
- * minimo B -> escala de grises para que la textura se vea durante Milestone 0.
+ * Converts the solver's B field into a reusable p5.Image. This version keeps
+ * the contract in docs/INTERFACES.md (section 3) and offers a minimal
+ * B -> grayscale mapping so the texture is visible during Milestone 0.
  *
- * Ariadna debe implementar las paletas reales (frog, ocean, lava, mono) y la
- * conversion definitiva, SIN cambiar la firma publica.
+ * Ariadna must implement the real palettes (frog, ocean, lava, mono) and the
+ * final conversion, WITHOUT changing the public signature.
  *
- * Contrato publico:
+ * Public contract:
  *   new TextureGenerator(p, width, height, palette)
  *   tex.setPalette('ocean')
- *   tex.updateFromField(fieldB)   // Float32Array, orden y*width + x
+ *   tex.updateFromField(fieldB)   // Float32Array, order y*width + x
  *   tex.getImage()                // p5.Image
  */
 export class TextureGenerator {
   /**
-   * @param {object} p Instancia de p5 (modo instancia).
+   * @param {object} p p5 instance (instance mode).
    */
   constructor(p, width, height, palette = 'frog') {
     this.p = p;
@@ -24,7 +24,7 @@ export class TextureGenerator {
     this.height = height;
     this.palette = palette;
 
-    // Se crea UNA sola imagen y se reutiliza (no recrear por frame).
+    // A single image is created and reused (do not recreate per frame).
     this.image = p.createImage(width, height);
   }
 
@@ -33,8 +33,8 @@ export class TextureGenerator {
   }
 
   /**
-   * Actualiza los pixeles de la imagen a partir del campo B.
-   * PLACEHOLDER: escala de grises. Ariadna aplica aqui las paletas reales.
+   * Updates the image pixels from the B field.
+   * PLACEHOLDER: grayscale. Ariadna applies the real palettes here.
    */
   updateFromField(fieldB) {
     if (!fieldB || fieldB.length !== this.width * this.height) return;

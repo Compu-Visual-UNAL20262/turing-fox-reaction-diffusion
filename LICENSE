@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2026 Angel, Farid, Deivid, Ariadna
+Copyright (c) 2026 Angel, Farid, Nicolas, Ariadna
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -20,6 +20,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-Nota: esta licencia cubre el codigo del equipo. El modelo 3D de rana y otros
-recursos externos conservan su propia licencia, registrada en
-docs/ASSET_SOURCES.md. No se integra ningun recurso sin licencia verificada.
+Note: this license covers the team's code. The 3D fox model and other external
+resources keep their own license, recorded in docs/ASSET_SOURCES.md. No resource
+is integrated without a verified license.

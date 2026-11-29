@@ -1,8 +1,10 @@
-# Contratos entre módulos
+# Contracts between modules
 
-Este documento evita que los cuatro módulos se integren con nombres, formatos o supuestos distintos. Los nombres siguientes son el contrato base; si hay que cambiarlos, se actualiza este archivo antes de modificar módulos dependientes.
+This document prevents the four modules from integrating with different names,
+formats or assumptions. The following names are the base contract; if they must
+change, this file is updated before modifying any dependent module.
 
-## 1. Configuración común
+## 1. Shared configuration
 
 ```js
 export const DEFAULT_CONFIG = {
@@ -22,11 +24,18 @@ export const DEFAULT_CONFIG = {
 };
 ```
 
-Los presets `coral` y `mitosis` pueden cambiar `feed` y `kill`. Las paletas solo cambian los colores, no la química.
+The `coral` and `mitosis` presets may change `feed` and `kill`. Palettes only
+change the colors, not the chemistry.
 
-## 2. Contrato de Farid: `ReactionDiffusion`
+> Note: `'frog'` is the name of the default (green) color palette, a code
+> identifier shared across config, UI and texture. It does not refer to the 3D
+> model, which is the fox (`Fox.obj`). The team may optionally rename the
+> palette to `'green'` as a coordinated refactor across `config.js`, this file
+> and the UI.
 
-Ecuaciones a implementar (Euler explícito):
+## 2. Farid's contract: `ReactionDiffusion`
+
+Equations to implement (explicit Euler):
 
 ```text
 dA/dt = DA * Laplacian(A) - A*B*B + feed*(1-A)
@@ -41,19 +50,21 @@ const rd = new ReactionDiffusion(width, height, initialParams);
 rd.step(iterations = 1);
 rd.setParameters({ DA, DB, feed, kill, dt });
 rd.reset({ seedMode: 'default' });
-rd.randomize(seed); // seed es opcional
+rd.randomize(seed); // seed is optional
 const fieldB = rd.getB();
 ```
 
-**Condiciones obligatorias:**
-- `getB()` devuelve `Float32Array` de longitud `width * height`.
-- Orden de datos: fila por fila, índice `y * width + x`.
-- Los valores de B son finitos y se mantienen en el rango documentado por el solver (esperado: 0 a 1).
-- El consumidor no modifica el array devuelto.
-- `step(n)` actualiza el estado completo n veces usando buffers anterior/siguiente; no actualiza celdas en sitio.
-- `setParameters()` valida y limita los parámetros a los rangos admitidos.
+**Mandatory conditions:**
+- `getB()` returns a `Float32Array` of length `width * height`.
+- Data order: row by row, index `y * width + x`.
+- B values are finite and stay within the range documented by the solver
+  (expected: 0 to 1).
+- The consumer does not modify the returned array.
+- `step(n)` updates the full state n times using previous/next buffers; it does
+  not update cells in place.
+- `setParameters()` validates and clamps the parameters to the allowed ranges.
 
-## 3. Contrato de Ariadna: `TextureGenerator`
+## 3. Ariadna's contract: `TextureGenerator`
 
 ```js
 const textureGen = new TextureGenerator(p, width, height, 'frog');
@@ -62,17 +73,17 @@ textureGen.updateFromField(fieldB);
 const image = textureGen.getImage(); // p5.Image
 ```
 
-**Condiciones obligatorias:**
-- La entrada tiene longitud `width * height` y usa el mismo orden `y * width + x`.
-- `updateFromField()` actualiza la imagen ya creada.
-- Paletas disponibles iniciales: `frog`, `ocean`, `lava`, `mono`.
-- La textura representa el campo B, no una imagen fija.
-- La paleta no altera el valor del campo ni los parámetros Gray–Scott.
+**Mandatory conditions:**
+- The input has length `width * height` and uses the same `y * width + x` order.
+- `updateFromField()` updates the already-created image.
+- Initial available palettes: `frog`, `ocean`, `lava`, `mono`.
+- The texture represents the B field, not a fixed image.
+- The palette does not alter the field value or the Gray–Scott parameters.
 
-## 4. Contrato de Deivid: `AnimalRenderer`
+## 4. Nicolas's contract: `AnimalRenderer`
 
 ```js
-const animal = new AnimalRenderer(p, frogModel, phongShader);
+const animal = new AnimalRenderer(p, foxModel, phongShader);
 animal.setTexture(image);
 animal.setLighting({
   lightDirection: [0.4, -0.7, -0.5],
@@ -85,33 +96,36 @@ animal.setLighting({
 animal.draw();
 ```
 
-**Condiciones obligatorias:**
-- El modelo se carga desde `assets/models/frog.obj` (o ruta local definida en config).
-- El OBJ debe tener UV comprobables; verificar `vt` y referencias UV en las caras.
-- El shader muestrea la textura mediante las coordenadas UV y usa normales transformadas correctamente.
-- La iluminación implementa explícitamente:
+**Mandatory conditions:**
+- The model is loaded from `assets/models/Fox.obj` (or the local path defined in
+  config).
+- The OBJ must have verifiable UV; check `vt` and UV references in the faces.
+- The shader samples the texture through the UV coordinates and uses correctly
+  transformed normals.
+- The lighting explicitly implements:
 
 ```text
-Phong = ambiente + difuso + especular
+Phong = ambient + diffuse + specular
 I = ka*Ia + kd*Il*max(dot(N,L), 0)
     + ks*Il*pow(max(dot(R,V), 0), shininess)
 ```
 
-- `shininess` y `specularStrength` deben tener efecto visible.
-- El shader debe permitir que la textura siga viéndose; la iluminación no debe tapar completamente el patrón.
+- `shininess` and `specularStrength` must have a visible effect.
+- The shader must let the texture remain visible; the lighting must not fully
+  cover the pattern.
 
-## 5. Contrato de Ariadna: `ControlPanel`
+## 5. Ariadna's contract: `ControlPanel`
 
 ```js
 const ui = new ControlPanel({
   parent: document.querySelector('#controls'),
   initialState,
-  onAction(action) { /* App interpreta y actualiza estado */ }
+  onAction(action) { /* App interprets and updates the state */ }
 });
 ui.update(state);
 ```
 
-Acciones admitidas:
+Supported actions:
 
 ```js
 { type: 'preset', name: 'default' | 'coral' | 'mitosis' }
@@ -121,15 +135,16 @@ Acciones admitidas:
 { type: 'simulation', action: 'reset' | 'randomize' | 'pause' | 'resume' }
 ```
 
-**Condiciones obligatorias:**
-- La UI informa acciones mediante `onAction`; no importa ni modifica directamente `ReactionDiffusion`.
-- Sliders de `feed`, `kill` y velocidad muestran sus valores actuales.
-- La velocidad cambia `stepsPerFrame`, no `dt`.
-- Al elegir un preset se actualizan tanto solver como valores visibles.
+**Mandatory conditions:**
+- The UI reports actions through `onAction`; it does not import or directly
+  modify `ReactionDiffusion`.
+- Sliders for `feed`, `kill` and speed show their current values.
+- Speed changes `stepsPerFrame`, not `dt`.
+- Choosing a preset updates both the solver and the visible values.
 
-## 6. Contrato de integración: `App`
+## 6. Integration contract: `App`
 
-Angel mantiene la orquestación. El orden esperado del frame es:
+Angel keeps the orchestration. The expected frame order is:
 
 ```js
 if (!state.paused) rd.step(state.stepsPerFrame);
@@ -139,4 +154,6 @@ animal.setTexture(textureGen.getImage());
 animal.draw();
 ```
 
-El ejemplo es conceptual; la implementación debe respetar el ciclo de p5 (`preload`, `setup`, `draw`) y que el modelo/shader estén cargados antes de dibujar.
+The example is conceptual; the implementation must respect the p5 cycle
+(`preload`, `setup`, `draw`) and that the model/shader are loaded before
+drawing.

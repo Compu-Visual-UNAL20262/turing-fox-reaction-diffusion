@@ -1,14 +1,14 @@
 /**
- * App: coordinador de la aplicacion. Responsable: Angel.
+ * App: application coordinator. Owner: Angel.
  *
- * No contiene la implementacion interna de ningun modulo. Su trabajo es:
- *  - mantener el estado global (State),
- *  - instanciar solver, textura, renderer y UI,
- *  - ejecutar el ciclo del frame (update/render),
- *  - traducir las acciones de la UI en cambios de estado.
+ * It contains no internal implementation of any module. Its job is to:
+ *  - keep the global state (State),
+ *  - instantiate solver, texture, renderer and UI,
+ *  - run the frame cycle (update/render),
+ *  - translate UI actions into state changes.
  *
- * El orden del frame sigue docs/INTERFACES.md (seccion 6):
- *   simular -> leer B -> actualizar textura -> aplicar al renderer -> dibujar.
+ * The frame order follows docs/INTERFACES.md (section 6):
+ *   simulate -> read B -> update texture -> apply to renderer -> draw.
  */
 
 import { State } from './core/State.js';
@@ -20,7 +20,7 @@ import { DEFAULT_LIGHTING } from './config.js';
 
 export class App {
   /**
-   * @param {object} p Instancia de p5 (modo instancia).
+   * @param {object} p p5 instance (instance mode).
    */
   constructor(p) {
     this.p = p;
@@ -32,12 +32,12 @@ export class App {
     this.ui = null;
   }
 
-  /** Crea el canvas WEBGL y monta los modulos. Se llama desde p.setup(). */
+  /** Creates the WEBGL canvas and mounts the modules. Called from p.setup(). */
   setup() {
     const p = this.p;
 
     p.createCanvas(p.windowWidth, p.windowHeight, p.WEBGL);
-    // La textura RD no depende de la densidad de pantalla (decision de perf).
+    // The RD texture does not depend on screen density (performance decision).
     p.pixelDensity(1);
 
     const { width, height } = this.state.simulation;
@@ -52,7 +52,7 @@ export class App {
 
     this.texture = new TextureGenerator(p, width, height, this.state.texture.palette);
 
-    // En Milestone 0 el renderer no recibe aun OBJ ni shader (placeholders).
+    // In Milestone 0 the renderer does not yet receive an OBJ or shader (placeholders).
     this.renderer = new AnimalRenderer(p, null, null);
     this.renderer.setLighting(DEFAULT_LIGHTING);
 
@@ -63,7 +63,7 @@ export class App {
     });
   }
 
-  /** Traduce acciones de la UI en cambios de estado. */
+  /** Translates UI actions into state changes. */
   handleAction(action) {
     const sim = this.simulation;
     switch (action.type) {
@@ -88,7 +88,7 @@ export class App {
         this.handleSimulationAction(action.action);
         break;
       default:
-        // Accion desconocida: se ignora de forma segura.
+        // Unknown action: safely ignored.
         break;
     }
     this.ui.update(this.state.snapshot());
@@ -113,7 +113,7 @@ export class App {
     }
   }
 
-  /** Avanza la simulacion y actualiza la textura. Se llama desde p.draw(). */
+  /** Advances the simulation and updates the texture. Called from p.draw(). */
   update() {
     if (!this.state.simulation.paused) {
       this.simulation.step(this.state.simulation.stepsPerFrame);
@@ -123,20 +123,20 @@ export class App {
     this.renderer.setTexture(this.texture.getImage());
   }
 
-  /** Dibuja la escena WEBGL. Se llama desde p.draw(). */
+  /** Draws the WEBGL scene. Called from p.draw(). */
   render() {
     const p = this.p;
     p.background(18);
-    p.orbitControl(); // camara interactiva provisional
+    p.orbitControl(); // provisional interactive camera
     this.renderer.draw();
   }
 
-  /** Reinicio completo de la simulacion (expuesto para la UI / integracion). */
+  /** Full simulation reset (exposed for the UI / integration). */
   reset() {
     this.simulation.reset({ seedMode: 'default' });
   }
 
-  /** Mantiene el canvas ajustado al tamano de la ventana. */
+  /** Keeps the canvas fitted to the window size. */
   onResize() {
     this.p.resizeCanvas(this.p.windowWidth, this.p.windowHeight);
   }

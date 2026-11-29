@@ -1,19 +1,19 @@
-# ARIADNA — Textura dinámica e interfaz
+# ARIADNA — Dynamic texture and interface
 
-> Fuente de verdad del contrato: `docs/INTERFACES.md` (secciones 3 y 5) y
-> `docs/INTEGRATION_CONTRACT.md`. Si cambias una interfaz pública, actualiza
-> esos documentos y avísalo en el PR.
+> Source of truth for the contract: `docs/INTERFACES.md` (sections 3 and 5) and
+> `docs/INTEGRATION_CONTRACT.md`. If you change a public interface, update those
+> documents and note it in the PR.
 
-## Tu responsabilidad
+## Your responsibility
 
-- Convertir el campo B del solver en una textura dinámica legible.
-- Paletas de color.
-- Interfaz de usuario y controles.
+- Convert the solver's B field into a readable dynamic texture.
+- Color palettes.
+- User interface and controls.
 
-Tienes dos módulos independientes: textura (`TextureGenerator`) y UI
-(`ControlPanel`). Puedes trabajarlos por separado.
+You have two independent modules: texture (`TextureGenerator`) and UI
+(`ControlPanel`). You can work on them separately.
 
-## Archivos que te pertenecen
+## Files that belong to you
 
 ```text
 src/texture/TextureGenerator.js
@@ -21,11 +21,11 @@ src/ui/ControlPanel.js
 src/styles.css
 ```
 
-No tocas el solver, el modelo ni el estado global. No implementas
-reacción-difusión dentro de la textura: la simulación vive solo en
+You do not touch the solver, the model or the global state. You do not implement
+reaction-diffusion inside the texture: the simulation lives only in
 `ReactionDiffusion.js`.
 
-## Rama de trabajo
+## Working branch
 
 ```text
 feature/ariadna-texture-ui
@@ -33,87 +33,88 @@ feature/ariadna-texture-ui
 
 ---
 
-## Parte 1 — TextureGenerator
+## Part 1 — TextureGenerator
 
-### Interfaz pública que DEBES mantener
+### Public interface you MUST keep
 
 ```js
 const tex = new TextureGenerator(p, width, height, 'frog');
 tex.setPalette('ocean');
-tex.updateFromField(fieldB);   // Float32Array, orden y*width + x
+tex.updateFromField(fieldB);   // Float32Array, order y*width + x
 const image = tex.getImage();  // p5.Image
 ```
 
-### Conversión (cada celda)
+### Conversion (each cell)
 
 ```text
-B value → valor normalizado [0,1] → paleta → RGBA
+B value → normalized value [0,1] → palette → RGBA
 ```
 
-Reglas:
+Rules:
 
-- Entrada de longitud `width * height`, mismo orden `y * width + x`.
-- Crea UNA sola `p5.Image` y actualiza sus píxeles; no la recrees por frame.
-- La textura representa el campo B, no una imagen fija.
-- La paleta solo cambia el color; nunca altera B ni los parámetros del solver.
+- Input of length `width * height`, same order `y * width + x`.
+- Create a SINGLE `p5.Image` and update its pixels; do not recreate it per frame.
+- The texture represents the B field, not a fixed image.
+- The palette only changes the color; it never alters B or the solver parameters.
 
-### Paletas
+### Palettes
 
-El contrato en `INTERFACES.md` las nombra `frog`, `ocean`, `lava`, `mono`. El
-prompt de esta iteración pide, en términos de color: **verde, azul, púrpura** y
-una cuarta. Mapeo acordado (mantenemos los nombres del contrato para no romper
-código):
+The contract in `INTERFACES.md` names them `frog`, `ocean`, `lava`, `mono`. In
+color terms this iteration asks for: **green, blue, purple** and a fourth.
+Agreed mapping (we keep the contract names so as not to break code):
 
 ```text
-frog  → verde      (paleta por defecto)
-ocean → azul
-lava  → púrpura / magenta-naranja
-mono  → monocromo  (la cuarta)
+frog  → green      (default palette)
+ocean → blue
+lava  → purple / magenta-orange
+mono  → monochrome (the fourth)
 ```
 
-Si el equipo prefiere renombrar a `green/blue/purple/mono`, cámbialo en
-`config.js` (`PALETTES`), en `INTERFACES.md` y en la UI a la vez, y anótalo en
-el PR. No cambies solo uno.
+The palette name `frog` is a color identifier, not a reference to the 3D model
+(which is the fox, `Fox.obj`). If the team prefers to rename to
+`green/blue/purple/mono`, change it in `config.js` (`PALETTES`), in
+`INTERFACES.md` and in the UI at the same time, and note it in the PR. Do not
+change only one.
 
-### Pruebas mínimas (sección B de docs/TEST_PLAN.md)
+### Minimal tests (section B of docs/TEST_PLAN.md)
 
-- Un campo B artificial (mitad 0, mitad 1) produce una imagen distinguible.
-- `updateFromField()` cambia los píxeles de la MISMA imagen.
-- Las cuatro paletas colorean distinto el mismo B.
-- Cambiar paleta no altera el solver.
+- An artificial B field (half 0, half 1) produces a distinguishable image.
+- `updateFromField()` changes the pixels of the SAME image.
+- The four palettes color the same B differently.
+- Changing the palette does not alter the solver.
 
 ---
 
-## Parte 2 — ControlPanel
+## Part 2 — ControlPanel
 
-### Interfaz pública que DEBES mantener
+### Public interface you MUST keep
 
 ```js
 const ui = new ControlPanel({
   parent: document.querySelector('#controls'),
   initialState,
-  onAction(action) { /* la App interpreta y actualiza el estado */ },
+  onAction(action) { /* App interprets and updates the state */ },
 });
-ui.update(state);   // state = snapshot plano del estado
+ui.update(state);   // state = flat snapshot of the state
 ```
 
-### Controles a implementar
+### Controls to implement
 
 ```text
 Feed      (slider)
 Kill      (slider)
-Speed     (slider → stepsPerFrame, NO dt)
+Speed     (slider → stepsPerFrame, NOT dt)
 Palette   (selector)
-Preset    (botones)
-Pause     (botón)
-Reset     (botón)
-Randomize (botón)
+Preset    (buttons)
+Pause     (button)
+Reset     (button)
+Randomize (button)
 ```
 
-### Acciones que emites por onAction
+### Actions you emit via onAction
 
-El contrato actual usa objetos con `type`. Nombres equivalentes (el prompt los
-escribe como constantes tipo `SET_FEED`; se mapean así):
+The current contract uses objects with `type`. Equivalent names (the brief
+writes them as constants like `SET_FEED`; they map as follows):
 
 ```text
 SET_FEED      → { type: 'parameter', key: 'feed', value }
@@ -126,10 +127,11 @@ RANDOMIZE     → { type: 'simulation', action: 'randomize' }
 TOGGLE_PAUSE  → { type: 'simulation', action: 'pause' | 'resume' }
 ```
 
-Mantén los objetos `{ type, ... }` definidos en `INTERFACES.md`: es lo que
-`app.js` ya sabe interpretar. No cambies ese formato sin actualizar el contrato.
+Keep the `{ type, ... }` objects defined in `INTERFACES.md`: that is what
+`app.js` already knows how to interpret. Do not change that format without
+updating the contract.
 
-### Rangos de los sliders (de config.js)
+### Slider ranges (from config.js)
 
 ```text
 feed  : 0.010 .. 0.100  (default 0.055)
@@ -145,31 +147,31 @@ coral   : 0.0545 / 0.062
 mitosis : 0.0367 / 0.0649
 ```
 
-Deben producir patrones visualmente diferentes; valida visualmente.
+They must produce visually different patterns; validate visually.
 
-### Reglas de la UI
+### UI rules
 
-- La UI emite acciones; NO modifica `gridA`, `gridB`, `nextA`, `nextB` ni llama al solver/shader directamente.
-- Los sliders muestran su valor actual.
-- Speed cambia `stepsPerFrame`, no `dt`.
-- Elegir un preset actualiza a la vez el solver (vía App) y los valores visibles.
-- `ui.update(state)` refleja siempre el estado real.
+- The UI emits actions; it does NOT modify `gridA`, `gridB`, `nextA`, `nextB` or call the solver/shader directly.
+- The sliders show their current value.
+- Speed changes `stepsPerFrame`, not `dt`.
+- Choosing a preset updates both the solver (via App) and the visible values.
+- `ui.update(state)` always reflects the real state.
 
-### Pruebas mínimas (sección B de docs/TEST_PLAN.md)
+### Minimal tests (section B of docs/TEST_PLAN.md)
 
-- Los botones emiten acciones con los nombres/forma de `INTERFACES.md`.
-- Los sliders respetan límites y muestran valores.
-- Speed cambia pasos por frame, no `dt`.
-- Pausa congela la química; reanudar continúa desde el estado actual.
+- The buttons emit actions with the names/shape of `INTERFACES.md`.
+- The sliders respect limits and show values.
+- Speed changes steps per frame, not `dt`.
+- Pause freezes the chemistry; resume continues from the current state.
 
-## Cómo avanzas sin bloquearte
+## How you progress without blocking
 
-Usa un campo B artificial (por ejemplo una matriz mitad 0 / mitad 1, o un
-gradiente) para probar textura y UI antes de que el solver real esté listo.
-Solo necesitas respetar el formato `Float32Array` con orden `y*width + x`.
+Use an artificial B field (for example a half-0 / half-1 matrix, or a gradient)
+to test the texture and UI before the real solver is ready. You only need to
+honor the `Float32Array` format with order `y*width + x`.
 
-## Qué NO debes hacer
+## What you must NOT do
 
-- No implementar reacción-difusión dentro de la textura.
-- No buscar ni descargar texturas externas para reemplazar la generada por B.
-- No tocar el solver, el modelo ni el estado global.
+- Do not implement reaction-diffusion inside the texture.
+- Do not look for or download external textures to replace the one generated from B.
+- Do not touch the solver, the model or the global state.

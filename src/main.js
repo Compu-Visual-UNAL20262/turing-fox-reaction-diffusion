@@ -1,12 +1,12 @@
 /**
- * Punto de entrada. Responsable: Angel.
+ * Entry point. Owner: Angel.
  *
- * Deliberadamente minimo: crea la instancia de p5 (modo instancia) y delega
- * todo el trabajo a App. No debe acumular logica del proyecto.
+ * Deliberately minimal: creates the p5 instance (instance mode) and delegates
+ * all work to App. It must not accumulate project logic.
  *
- * Se usa el modo instancia de p5 (en vez de funciones globales setup/draw)
- * porque el proyecto usa modulos ES con Vite; es la forma recomendada de
- * integrar p5 sin contaminar el ambito global. Decision registrada en
+ * p5 instance mode is used (instead of global setup/draw functions) because the
+ * project uses ES modules with Vite; this is the recommended way to integrate
+ * p5 without polluting the global scope. Decision recorded in
  * docs/ARCHITECTURE.md.
  */
 
@@ -31,5 +31,5 @@ const sketch = (p) => {
   };
 };
 
-// Monta el sketch dentro del contenedor #app.
+// Mount the sketch inside the #app container.
 new p5(sketch, document.querySelector('#app'));

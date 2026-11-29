@@ -1,20 +1,20 @@
-# Pruebas del solver Gray-Scott — Farid (pendiente)
+# Gray-Scott solver tests — Farid (pending)
 
-Este archivo reserva el lugar del test del solver. Farid lo reemplaza por un
-test ejecutable (por ejemplo con Vitest o Node) cuando tenga la primera version
-de `src/core/ReactionDiffusion.js`.
+This file reserves the place for the solver test. Farid replaces it with an
+executable test (for example with Vitest or Node) once he has the first version
+of `src/core/ReactionDiffusion.js`.
 
-Casos minimos a cubrir (de docs/TEST_PLAN.md, seccion A):
+Minimal cases to cover (from docs/TEST_PLAN.md, section A):
 
-- A empieza en 1 y B en 0 salvo las semillas.
-- `step(n)` produce cambios en el campo.
-- `getB()` devuelve Float32Array de longitud width*height, orden y*width + x.
-- Sin NaN ni Infinity; valores dentro del rango documentado.
-- `reset()` restaura el estado inicial.
-- `randomize(seed)` es reproducible con la misma semilla.
-- Cambiar feed/kill altera el patron.
-- Presets default/coral/mitosis fijan los parametros correctos.
+- A starts at 1 and B at 0 except the seeds.
+- `step(n)` produces changes in the field.
+- `getB()` returns a Float32Array of length width*height, order y*width + x.
+- No NaN or Infinity; values within the documented range.
+- `reset()` restores the initial state.
+- `randomize(seed)` is reproducible with the same seed.
+- Changing feed/kill alters the pattern.
+- The default/coral/mitosis presets set the correct parameters.
 
-Nota: no se incluye un runner de tests en package.json todavia para no imponer
-una dependencia que Farid quiza prefiera elegir. Si se adopta Vitest, anadir
-`"test": "vitest"` a los scripts y documentarlo en WORKFLOW.md.
+Note: a test runner is not included in package.json yet, to avoid imposing a
+dependency that Farid may prefer to choose. If Vitest is adopted, add
+`"test": "vitest"` to the scripts and document it in WORKFLOW.md.

@@ -1,7 +1,7 @@
-# Pruebas de integración
+# Integration tests
 
-Checklist que Angel ejecuta después de cada merge y antes de la entrega.
-Complementa `docs/TEST_PLAN.md` (que tiene las pruebas por módulo).
+Checklist that Angel runs after each merge and before delivery. It complements
+`docs/TEST_PLAN.md` (which has the per-module tests).
 
 ## Test 1 — Application
 
@@ -10,42 +10,42 @@ npm install
 npm run dev
 ```
 
-- [ ] La aplicación inicia sin errores.
-- [ ] El canvas WEBGL aparece a pantalla completa.
-- [ ] La consola del navegador no muestra errores.
+- [ ] The application starts without errors.
+- [ ] The WEBGL canvas appears full screen.
+- [ ] The browser console shows no errors.
 
 ## Test 2 — Reaction-Diffusion
 
-- [ ] El campo B cambia con el tiempo sin interacción del usuario.
-- [ ] No aparecen `NaN` ni `Infinity` (patrón estable, no se "quema" ni desaparece).
+- [ ] The B field changes over time without user interaction.
+- [ ] No `NaN` or `Infinity` appear (stable pattern, does not "burn out" or disappear).
 
 ## Test 3 — Texture
 
-- [ ] Los valores de B producen cambios visibles en la textura.
-- [ ] Cambiar la paleta cambia los colores, no la química.
+- [ ] The B values produce visible changes in the texture.
+- [ ] Changing the palette changes the colors, not the chemistry.
 
 ## Test 4 — UV
 
-- [ ] La textura sigue correctamente la superficie de la rana.
-- [ ] Un checkerboard de prueba demuestra el mapeo (sin estiramientos ni inversión inesperada).
+- [ ] The texture correctly follows the fox surface.
+- [ ] A test checkerboard demonstrates the mapping (no stretching or unexpected inversion).
 
 ## Test 5 — Phong
 
-- [ ] Se distingue iluminación ambiente.
-- [ ] Se distingue iluminación difusa.
-- [ ] Se distingue reflejo especular.
-- [ ] Variar `shininess` cambia el tamaño del brillo.
-- [ ] La textura sigue siendo legible con la iluminación activada.
+- [ ] Ambient lighting is distinguishable.
+- [ ] Diffuse lighting is distinguishable.
+- [ ] Specular reflection is distinguishable.
+- [ ] Varying `shininess` changes the highlight size.
+- [ ] The texture remains readable with lighting enabled.
 
 ## Test 6 — UI
 
-Cada control produce un efecto observable:
+Each control produces an observable effect:
 
 - [ ] Feed
 - [ ] Kill
-- [ ] Speed (cambia pasos por frame, no `dt`)
+- [ ] Speed (changes steps per frame, not `dt`)
 - [ ] Palette
-- [ ] Preset (default / coral / mitosis dan patrones distintos)
+- [ ] Preset (default / coral / mitosis give different patterns)
 - [ ] Pause / Resume
 - [ ] Reset
 - [ ] Randomize
@@ -56,9 +56,9 @@ Cada control produce un efecto observable:
 Simulation → Texture → UV → Shader → Render
 ```
 
-- [ ] El pipeline completo corre sin errores.
-- [ ] La cámara (`orbitControl`) permite inspeccionar el modelo.
-- [ ] Rendimiento ≥ 24 FPS durante 30 s en la máquina de prueba (registrar resolución y pasos/frame).
+- [ ] The full pipeline runs without errors.
+- [ ] The camera (`orbitControl`) allows inspecting the model.
+- [ ] Performance ≥ 24 FPS for 30 s on the test machine (record resolution and steps/frame).
 
 ## Test 8 — Build
 
@@ -66,17 +66,17 @@ Simulation → Texture → UV → Shader → Render
 npm run build
 ```
 
-- [ ] `npm run build` termina sin errores.
-- [ ] No hay referencias a assets rotas.
+- [ ] `npm run build` finishes without errors.
+- [ ] No broken asset references.
 
-## Registro de la corrida
+## Run log
 
 ```text
-Fecha:
+Date:
 Commit / PR:
-Resolución usada:        ___ × ___
+Resolution used:         ___ × ___
 stepsPerFrame:           ___
-FPS medido (30 s):       ___
-Errores de consola:      ninguno / ...
-Notas:
+FPS measured (30 s):     ___
+Console errors:          none / ...
+Notes:
 ```

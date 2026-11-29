@@ -1,31 +1,30 @@
 /**
- * PLACEHOLDER del renderer 3D de la rana. Responsable: Deivid.
+ * PLACEHOLDER of the 3D fox renderer. Owner: Nicolas.
  *
- * Dibuja el objeto 3D texturizado e iluminado. Esta version NO carga aun el
- * OBJ ni el shader Phong definitivo: dibuja una esfera provisional (ver
- * punto 11 del prompt de Angel) con la textura dinamica aplicada, para
- * verificar el flujo completo durante Milestone 0.
+ * Draws the textured and lit 3D object. This version does NOT yet load the
+ * OBJ or the final Phong shader: it draws a provisional sphere with the
+ * dynamic texture applied, to verify the full flow during Milestone 0.
  *
- * Deivid debe:
- *  - cargar assets/models/frog.obj con UV verificadas,
- *  - implementar phong.vert / phong.frag,
- *  - sustituir la esfera por la malla, SIN cambiar la firma publica.
+ * Nicolas must:
+ *  - load assets/models/Fox.obj with verified UVs,
+ *  - implement phong.vert / phong.frag,
+ *  - replace the sphere with the mesh, WITHOUT changing the public signature.
  *
- * Contrato publico (docs/INTERFACES.md, seccion 4):
- *   new AnimalRenderer(p, frogModel, phongShader)
+ * Public contract (docs/INTERFACES.md, section 4):
+ *   new AnimalRenderer(p, foxModel, phongShader)
  *   animal.setTexture(image)
  *   animal.setLighting({ ... })
  *   animal.draw()
  */
 export class AnimalRenderer {
   /**
-   * @param {object} p           Instancia de p5.
-   * @param {object|null} frogModel  p5.Geometry del OBJ (null en placeholder).
-   * @param {object|null} phongShader p5.Shader Phong (null en placeholder).
+   * @param {object} p             p5 instance.
+   * @param {object|null} foxModel  p5.Geometry of the OBJ (null in placeholder).
+   * @param {object|null} phongShader p5.Shader Phong (null in placeholder).
    */
-  constructor(p, frogModel = null, phongShader = null) {
+  constructor(p, foxModel = null, phongShader = null) {
     this.p = p;
-    this.model = frogModel;
+    this.model = foxModel;
     this.shader = phongShader;
     this.texture = null;
     this.lighting = null;
@@ -40,13 +39,13 @@ export class AnimalRenderer {
   }
 
   /**
-   * Dibuja el objeto. PLACEHOLDER: esfera con iluminacion basica de p5 y la
-   * textura dinamica. Deivid reemplaza esto por la rana + shader Phong.
+   * Draws the object. PLACEHOLDER: sphere with p5 basic lighting and the
+   * dynamic texture. Nicolas replaces this with the fox + Phong shader.
    */
   draw() {
     const p = this.p;
 
-    // Iluminacion basica temporal de p5 (NO es el Phong definitivo del shader).
+    // Temporary basic p5 lighting (NOT the final shader Phong).
     p.ambientLight(45);
     if (this.lighting && this.lighting.lightDirection) {
       const [lx, ly, lz] = this.lighting.lightDirection;
@@ -64,10 +63,10 @@ export class AnimalRenderer {
     }
 
     if (this.model) {
-      // Cuando Deivid cargue el OBJ, se dibuja aqui.
+      // When Nicolas loads the OBJ, it is drawn here.
       p.model(this.model);
     } else {
-      // Objeto 3D provisional del Milestone 0.
+      // Provisional 3D object for Milestone 0.
       p.sphere(150);
     }
     p.pop();

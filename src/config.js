@@ -1,12 +1,12 @@
 /**
- * Configuracion comun del proyecto.
+ * Shared project configuration.
  *
- * Este es el contrato base de parametros descrito en docs/INTERFACES.md.
- * Cualquier cambio de nombres o rangos debe actualizarse alli antes de tocar
- * los modulos que dependen de estos valores.
+ * This is the base parameter contract described in docs/INTERFACES.md.
+ * Any change to names or ranges must be updated there before touching the
+ * modules that depend on these values.
  */
 
-/** Parametros por defecto de la aplicacion (fuente de verdad inicial). */
+/** Default application parameters (initial source of truth). */
 export const DEFAULT_CONFIG = {
   simulation: {
     width: 256,
@@ -24,8 +24,8 @@ export const DEFAULT_CONFIG = {
 };
 
 /**
- * Presets de quimica Gray-Scott (solo feed/kill).
- * Valores de referencia de Karl Sims; deben validarse visualmente.
+ * Gray-Scott chemistry presets (feed/kill only).
+ * Reference values from Karl Sims; must be validated visually.
  */
 export const PRESETS = {
   default: { feed: 0.055, kill: 0.062 },
@@ -33,10 +33,10 @@ export const PRESETS = {
   mitosis: { feed: 0.0367, kill: 0.0649 },
 };
 
-/** Paletas disponibles iniciales (solo afectan color, no la quimica). */
+/** Initial available palettes (affect color only, not the chemistry). */
 export const PALETTES = ['frog', 'ocean', 'lava', 'mono'];
 
-/** Rangos de los controles de UI (ver docs/INTERFACES.md, seccion 9 del plan). */
+/** UI control ranges (see docs/INTERFACES.md and the plan). */
 export const PARAM_RANGES = {
   feed: { min: 0.01, max: 0.1, step: 0.001, default: 0.055 },
   kill: { min: 0.045, max: 0.07, step: 0.001, default: 0.062 },
@@ -44,8 +44,8 @@ export const PARAM_RANGES = {
 };
 
 /**
- * Parametros de iluminacion por defecto que la App pasa al renderer (Deivid).
- * Placeholder: el renderer definitivo puede ajustarlos.
+ * Default lighting parameters that App passes to the renderer (Nicolas).
+ * Placeholder: the final renderer may adjust them.
  */
 export const DEFAULT_LIGHTING = {
   lightDirection: [0.4, -0.7, -0.5],
@@ -56,5 +56,5 @@ export const DEFAULT_LIGHTING = {
   specularStrength: 0.45,
 };
 
-/** Ruta local del modelo (Deivid lo coloca; no se carga desde una URL remota). */
-export const MODEL_PATH = 'assets/models/frog.obj';
+/** Local model path (placed by Nicolas; never loaded from a remote URL). */
+export const MODEL_PATH = 'assets/models/Fox.obj';

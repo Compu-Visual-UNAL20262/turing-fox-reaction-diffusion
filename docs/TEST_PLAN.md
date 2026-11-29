@@ -1,56 +1,56 @@
-# Plan de pruebas y criterios de aceptación
+# Test plan and acceptance criteria
 
-## A. Pruebas del solver — Farid
+## A. Solver tests — Farid
 
-- [ ] Con la inicialización base, A comienza en 1 y B en 0 salvo las semillas.
-- [ ] El solver produce cambios al ejecutar varios pasos.
-- [ ] `getB()` devuelve `Float32Array` de longitud `width * height` y orden `y * width + x`.
-- [ ] No aparecen `NaN`, `Infinity` o valores fuera del rango documentado.
-- [ ] `reset()` restaura la condición inicial.
-- [ ] `randomize(seed)` produce resultados repetibles con la misma semilla.
-- [ ] Cambiar `feed` y `kill` modifica el patrón.
-- [ ] Los presets base, coral y mitosis actualizan los parámetros correctos.
+- [ ] With the base initialization, A starts at 1 and B at 0 except the seeds.
+- [ ] The solver produces changes when several steps are run.
+- [ ] `getB()` returns a `Float32Array` of length `width * height` and order `y * width + x`.
+- [ ] No `NaN`, `Infinity` or values outside the documented range appear.
+- [ ] `reset()` restores the initial condition.
+- [ ] `randomize(seed)` produces repeatable results with the same seed.
+- [ ] Changing `feed` and `kill` modifies the pattern.
+- [ ] The default, coral and mitosis presets update the correct parameters.
 
-## B. Pruebas de textura y UI — Ariadna
+## B. Texture and UI tests — Ariadna
 
-- [ ] Un campo B artificial (mitad 0, mitad 1) produce una imagen distinguible.
-- [ ] `updateFromField()` cambia los píxeles de la misma imagen.
-- [ ] Las cuatro paletas producen coloraciones diferentes para un mismo B.
-- [ ] Cambiar paleta no modifica los valores del solver.
-- [ ] Los botones emiten acciones con los nombres definidos en `INTERFACES.md`.
-- [ ] Los sliders respetan sus límites y muestran sus valores.
-- [ ] El control de velocidad cambia pasos por frame y no `dt`.
-- [ ] Pausa congela la química; reanudar continúa desde el estado actual.
+- [ ] An artificial B field (half 0, half 1) produces a distinguishable image.
+- [ ] `updateFromField()` changes the pixels of the same image.
+- [ ] The four palettes produce different colorings for the same B.
+- [ ] Changing the palette does not modify the solver values.
+- [ ] The buttons emit actions with the names defined in `INTERFACES.md`.
+- [ ] The sliders respect their limits and show their values.
+- [ ] The speed control changes steps per frame and not `dt`.
+- [ ] Pause freezes the chemistry; resume continues from the current state.
 
-## C. Pruebas de modelo y Phong — Deivid
+## C. Model and Phong tests — Nicolas
 
-- [ ] El OBJ carga desde una ruta local y no depende de internet en ejecución.
-- [ ] El archivo OBJ contiene datos UV (`vt`) y las caras referencian índices UV.
-- [ ] Un checkerboard aplicado a la rana demuestra que el UV mapping funciona.
-- [ ] La imagen no aparece en blanco, estirada de forma inesperada o totalmente invertida; corregir `flipU`/`flipV` si se requiere.
-- [ ] La rana tiene orientación, escala y normales adecuadas.
-- [ ] Con luz difusa apagada la superficie pierde iluminación difusa; con ambiente apagado las sombras se acentúan; al variar `shininess` el tamaño del brillo cambia.
-- [ ] Los términos ambiente, difuso y especular se calculan explícitamente en el shader.
-- [ ] La textura sigue siendo visible con iluminación activada.
+- [ ] The OBJ loads from a local path and does not depend on the internet at runtime.
+- [ ] The OBJ file contains UV data (`vt`) and the faces reference UV indices.
+- [ ] A checkerboard applied to the fox demonstrates that UV mapping works.
+- [ ] The image does not appear blank, unexpectedly stretched or fully inverted; fix `flipU`/`flipV` if required.
+- [ ] The fox has adequate orientation, scale and normals.
+- [ ] With diffuse light off the surface loses diffuse lighting; with ambient off the shadows deepen; varying `shininess` changes the highlight size.
+- [ ] The ambient, diffuse and specular terms are computed explicitly in the shader.
+- [ ] The texture remains visible with lighting enabled.
 
-## D. Pruebas integradas — Angel + equipo
+## D. Integrated tests — Angel + team
 
-- [ ] `npm install` termina correctamente.
-- [ ] `npm run dev` abre la escena sin errores de consola.
-- [ ] El modelo de rana se carga y es visible.
-- [ ] El patrón de la piel cambia con el tiempo sin interacción.
-- [ ] Cambiar presets modifica el patrón; cambiar paleta modifica colores, no la química.
-- [ ] `feed` y `kill` afectan la evolución del patrón.
-- [ ] Reset reinicia el estado; randomize cambia las semillas.
-- [ ] La cámara permite inspeccionar el modelo (por ejemplo, mediante `orbitControl()`).
-- [ ] Se ve iluminación Phong y reflejo especular sobre la malla.
-- [ ] La aplicación mantiene al menos 24 FPS en la máquina de prueba durante una medición de 30 segundos; se registra resolución y pasos/frame usados.
-- [ ] No hay errores de carga, referencias a assets rotas ni botones sin acción.
+- [ ] `npm install` finishes correctly.
+- [ ] `npm run dev` opens the scene without console errors.
+- [ ] The fox model loads and is visible.
+- [ ] The skin pattern changes over time without interaction.
+- [ ] Changing presets modifies the pattern; changing palette modifies colors, not the chemistry.
+- [ ] `feed` and `kill` affect the pattern evolution.
+- [ ] Reset restarts the state; randomize changes the seeds.
+- [ ] The camera allows inspecting the model (for example, via `orbitControl()`).
+- [ ] Phong lighting and specular reflection are visible on the mesh.
+- [ ] The application keeps at least 24 FPS on the test machine during a 30-second measurement; resolution and steps/frame used are recorded.
+- [ ] There are no load errors, broken asset references or buttons without action.
 
-## E. Evidencia que se entrega
+## E. Delivered evidence
 
-- Captura de la rana con cada preset principal.
-- Captura comparativa de al menos dos paletas.
-- Video corto (30–60 s) mostrando patrón en evolución, rotación de la rana y uso de controles.
-- Consola sin errores y resultado de `npm run build`.
-- URL/fuente/licencia del modelo y archivos auxiliares.
+- Screenshot of the fox with each main preset.
+- Comparison screenshot of at least two palettes.
+- Short video (30–60 s) showing the evolving pattern, fox rotation and control usage.
+- Console without errors and the result of `npm run build`.
+- URL/source/license of the model and auxiliary files.

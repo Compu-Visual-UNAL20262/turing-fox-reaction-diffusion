@@ -1,46 +1,46 @@
-## Descripción
+## Description
 
-<!-- Qué hace este PR y por qué. -->
+<!-- What this PR does and why. -->
 
-## Responsable
+## Owner
 
-<!-- Angel / Farid / Deivid / Ariadna -->
+<!-- Angel / Farid / Nicolas / Ariadna -->
 
-## Archivos modificados
+## Modified files
 
-<!-- Lista de archivos. Deben ser los de tu propiedad (ver docs/WORKFLOW.md). -->
+<!-- List of files. They should be the ones you own (see docs/WORKFLOW.md). -->
 
-## Interfaz modificada
+## Modified interface
 
-<!-- ¿Cambió alguna firma pública? ¿Cuál? Si no, escribe "ninguna". -->
+<!-- Did any public signature change? Which one? If not, write "none". -->
 
-## Tests realizados
+## Tests performed
 
-<!-- Qué probaste y cómo (manual, test ejecutable, mock usado). -->
+<!-- What you tested and how (manual, executable test, mock used). -->
 
 ## Screenshots / video
 
-<!-- Adjunta evidencia visual si el cambio es visible. -->
+<!-- Attach visual evidence if the change is visible. -->
 
-## ¿Modifica contratos?
+## Does it modify contracts?
 
-- [ ] Sí (actualicé docs/INTERFACES.md y docs/INTEGRATION_CONTRACT.md)
+- [ ] Yes (I updated docs/INTERFACES.md and docs/INTEGRATION_CONTRACT.md)
 - [ ] No
 
-## ¿Modifica assets?
+## Does it modify assets?
 
-- [ ] Sí (registré fuente y licencia en docs/ASSET_SOURCES.md)
+- [ ] Yes (I recorded source and license in docs/ASSET_SOURCES.md)
 - [ ] No
 
-## ¿Documentación actualizada?
+## Documentation updated?
 
-- [ ] Sí
+- [ ] Yes
 - [ ] No
 
 ## Checklist
 
-- [ ] `npm run build` pasa
-- [ ] La aplicación funciona
-- [ ] No hay errores de consola
-- [ ] Documentación actualizada
-- [ ] No rompe interfaces existentes (docs/INTERFACES.md)
+- [ ] `npm run build` passes
+- [ ] The application works
+- [ ] No console errors
+- [ ] Documentation updated
+- [ ] Does not break existing interfaces (docs/INTERFACES.md)

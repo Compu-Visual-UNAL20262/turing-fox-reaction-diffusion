@@ -1,3 +1,3 @@
-Carpeta reservada para shaders si se decide separarlos del modulo model/.
-Por ahora phong.vert y phong.frag viven en src/model/ junto al renderer que
-los usa (decision registrada en docs/ARCHITECTURE.md).
+Folder reserved for shaders if the team decides to separate them from the
+model/ module. For now phong.vert and phong.frag live in src/model/ next to the
+renderer that uses them (decision recorded in docs/ARCHITECTURE.md).

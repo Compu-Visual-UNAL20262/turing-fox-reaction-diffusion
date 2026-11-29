@@ -1,26 +1,26 @@
 /**
- * Estado global centralizado de la aplicacion.
+ * Centralized global application state.
  *
- * Decision de arquitectura (Angel, Milestone 0): en vez de variables globales
- * dispersas, toda la informacion compartida vive en un unico objeto. Los
- * modulos leen el estado y solicitan cambios a traves de la App; no se
- * modifican entre si directamente.
+ * Architecture decision (Angel, Milestone 0): instead of scattered global
+ * variables, all shared information lives in a single object. Modules read the
+ * state and request changes through App; they do not modify each other
+ * directly.
  *
- * Este modulo es la implementacion del "estado comun" que PROJECT_PLAN.md y el
- * plan de equipo asignan a Angel. Es intencionadamente simple (sin framework
- * reactivo): es un contenedor con metodos de actualizacion validados.
+ * This module implements the "shared state" that PROJECT_PLAN.md and the team
+ * plan assign to Angel. It is intentionally simple (no reactive framework): a
+ * container with validated update methods.
  */
 
 import { DEFAULT_CONFIG, PRESETS, PARAM_RANGES } from '../config.js';
 
-/** Limita un valor numerico a un rango [min, max]. */
+/** Clamps a numeric value to a range [min, max]. */
 function clamp(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 
 export class State {
   /**
-   * @param {object} [overrides] Valores iniciales que sobreescriben DEFAULT_CONFIG.
+   * @param {object} [overrides] Initial values that override DEFAULT_CONFIG.
    */
   constructor(overrides = {}) {
     const cfg = DEFAULT_CONFIG;
@@ -48,13 +48,13 @@ export class State {
       scale: 1,
     };
 
-    // Aplica sobreescrituras superficiales por seccion.
+    // Apply shallow overrides per section.
     Object.assign(this.simulation, overrides.simulation || {});
     Object.assign(this.texture, overrides.texture || {});
     Object.assign(this.scene, overrides.scene || {});
   }
 
-  /** Aplica un preset de quimica (solo feed/kill). */
+  /** Applies a chemistry preset (feed/kill only). */
   setPreset(name) {
     const preset = PRESETS[name];
     if (!preset) return false;
@@ -63,13 +63,13 @@ export class State {
     return true;
   }
 
-  /** Cambia la paleta de color (no afecta la quimica). */
+  /** Changes the color palette (does not affect the chemistry). */
   setPalette(name) {
     this.texture.palette = name;
     return true;
   }
 
-  /** Ajusta un parametro de la simulacion dentro de su rango permitido. */
+  /** Adjusts a simulation parameter within its allowed range. */
   setParameter(key, value) {
     const range = PARAM_RANGES[key];
     if (range) {
@@ -82,7 +82,7 @@ export class State {
     return true;
   }
 
-  /** Cambia los pasos de simulacion por frame (velocidad). No toca dt. */
+  /** Changes simulation steps per frame (speed). Does not touch dt. */
   setSpeed(value) {
     const range = PARAM_RANGES.speed;
     this.simulation.stepsPerFrame = clamp(Math.round(Number(value)), range.min, range.max);
@@ -98,7 +98,7 @@ export class State {
     return this.simulation.paused;
   }
 
-  /** Vista plana y legible del estado, util para la UI y para depurar. */
+  /** Flat, readable view of the state, useful for the UI and for debugging. */
   snapshot() {
     return {
       feed: this.simulation.feed,
