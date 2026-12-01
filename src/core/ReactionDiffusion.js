@@ -1,5 +1,5 @@
 /**
- * Gray-Scott reaction-diffusion solver. Owner: Farid.
+ * Gray-Scott reaction-diffusion solver.
  *
  * Pure mathematical solver (no p5, DOM, colors, or geometry). Uses double
  * buffering (A/B and nextA/nextB) with periodic ("wrap") boundary conditions
@@ -207,13 +207,11 @@ export class ReactionDiffusion {
       const nextB = this.nextB;
 
       for (let y = 0; y < h; y++) {
-        // Periodic wrap boundary along Y (top connects to bottom).
         const ym = (y === 0 ? h - 1 : y - 1) * w;
         const y0 = y * w;
         const yp = (y === h - 1 ? 0 : y + 1) * w;
 
         for (let x = 0; x < w; x++) {
-          // Periodic wrap boundary along X (left connects to right).
           const xm = x === 0 ? w - 1 : x - 1;
           const xp = x === w - 1 ? 0 : x + 1;
 
