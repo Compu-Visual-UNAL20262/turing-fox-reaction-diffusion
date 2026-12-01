@@ -1,86 +1,258 @@
 /**
- * PLACEHOLDER of the Gray-Scott solver. Owner: Farid.
+ * Gray-Scott reaction-diffusion solver. Owner: Farid.
  *
- * This class exists so that App and the other modules can integrate NOW,
- * honoring the contract in docs/INTERFACES.md (section 2). It does NOT
- * implement the real chemistry: it produces a simple animated B field to
- * verify the full data flow (solver -> texture -> fox).
+ * Pure mathematical solver (no p5, DOM, colors, or geometry). Uses double
+ * buffering (A/B and nextA/nextB) with periodic ("wrap") boundary conditions
+ * and a 3x3 Karl Sims Laplacian stencil.
  *
- * Farid must replace the method bodies with the real implementation
- * (Gray-Scott equations, 3x3 Laplacian, previous/next buffers) WITHOUT
- * changing the public signature. If the interface needs to change, update
- * docs/INTERFACES.md first.
- *
- * Public contract that must be kept:
+ * Public contract (docs/INTERFACES.md, section 2):
  *   new ReactionDiffusion(width, height, initialParams)
  *   rd.step(iterations = 1)
  *   rd.setParameters({ DA, DB, feed, kill, dt })
  *   rd.reset({ seedMode: 'default' })
- *   rd.randomize(seed)             // seed optional
- *   rd.getB()                      // Float32Array of length width*height
+ *   rd.randomize(seed)             // seed optional, reproducible
+ *   rd.getB()                      // Float32Array of length width*height (read-only)
  */
+
+const DEFAULT_PARAMS = {
+  DA: 1.0,
+  DB: 0.5,
+  feed: 0.055,
+  kill: 0.062,
+  dt: 1.0,
+};
+
+/**
+ * Valid parameter bounds. feed/kill match src/config.js (PARAM_RANGES);
+ * DA, DB, and dt bounds preserve numerical stability for explicit Euler.
+ */
+const PARAM_BOUNDS = {
+  DA: { min: 0.0, max: 2.0 },
+  DB: { min: 0.0, max: 2.0 },
+  feed: { min: 0.01, max: 0.1 },
+  kill: { min: 0.045, max: 0.07 },
+  dt: { min: 0.01, max: 1.2 },
+};
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function clampUnit(value) {
+  return value >= 0 ? (value <= 1 ? value : 1) : 0;
+}
+
+/** Normalizes an optional numeric or string seed into a 32-bit unsigned int. */
+function normalizeSeed(seed) {
+  if (typeof seed === 'number' && Number.isFinite(seed)) {
+    return seed >>> 0;
+  }
+  if (typeof seed === 'string' && seed.length > 0) {
+    let hash = 2166136261;
+    for (let i = 0; i < seed.length; i++) {
+      hash ^= seed.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return hash >>> 0;
+  }
+  return Math.floor(Math.random() * 0xffffffff) >>> 0;
+}
+
+/** Deterministic Mulberry32 PRNG returning values in [0, 1). */
+function createRng(seed) {
+  let state = normalizeSeed(seed);
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 export class ReactionDiffusion {
+  /**
+   * @param {number} width Grid width in cells.
+   * @param {number} height Grid height in cells.
+   * @param {object} [initialParams] Optional overrides for { DA, DB, feed, kill, dt }.
+   */
   constructor(width, height, initialParams = {}) {
+    if (!Number.isInteger(width) || width <= 0 || !Number.isInteger(height) || height <= 0) {
+      throw new RangeError(`Grid dimensions must be positive integers, got ${width}x${height}`);
+    }
+
     this.width = width;
     this.height = height;
-    this.params = {
-      DA: 1.0,
-      DB: 0.5,
-      feed: 0.055,
-      kill: 0.062,
-      dt: 1.0,
-      ...initialParams,
-    };
+    this.size = width * height;
+    this.boundary = 'wrap'; // Periodic wrap boundary agreed by the team.
 
-    // B field exposed by getB(). Order: y * width + x.
-    this.B = new Float32Array(width * height);
+    this.params = { ...DEFAULT_PARAMS };
+    this.setParameters(initialParams);
 
-    // Internal placeholder state (not part of the contract).
-    this._time = 0;
+    // Double buffers (row-major order: index = y * width + x).
+    this.A = new Float32Array(this.size);
+    this.B = new Float32Array(this.size);
+    this.nextA = new Float32Array(this.size);
+    this.nextB = new Float32Array(this.size);
 
     this.reset({ seedMode: 'default' });
   }
 
   /**
-   * Advances the simulation. PLACEHOLDER: animates a simple concentric pattern
-   * instead of solving Gray-Scott. Keeps finite values in [0, 1].
+   * Seeds a square patch of B = 1 centered at (cx, cy) with half-size `radius`,
+   * wrapping cleanly around grid edges.
    */
-  step(iterations = 1) {
-    this._time += iterations * this.params.dt * 0.02;
+  _seedPatch(cx, cy, radius) {
     const w = this.width;
     const h = this.height;
-    const cx = w / 2;
-    const cy = h / 2;
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        const dx = (x - cx) / w;
-        const dy = (y - cy) / h;
-        const r = Math.sqrt(dx * dx + dy * dy);
-        const v = 0.5 + 0.5 * Math.sin(r * 40 - this._time * 4);
-        this.B[y * w + x] = v;
+    for (let dy = -radius; dy <= radius; dy++) {
+      const y = (((cy + dy) % h) + h) % h;
+      const rowOffset = y * w;
+      for (let dx = -radius; dx <= radius; dx++) {
+        const x = (((cx + dx) % w) + w) % w;
+        this.B[rowOffset + x] = 1.0;
       }
     }
   }
 
-  /** Updates the chemistry parameters. The real solver must validate them. */
+  /**
+   * Validates and clamps chemistry parameters without touching unrelated keys.
+   * Non-finite inputs (NaN, Infinity, non-numeric) are safely ignored.
+   */
   setParameters(params = {}) {
-    Object.assign(this.params, params);
+    if (!params || typeof params !== 'object') return;
+
+    for (const [key, bounds] of Object.entries(PARAM_BOUNDS)) {
+      if (!(key in params)) continue;
+      const num = typeof params[key] === 'number' ? params[key] : Number(params[key]);
+      if (!Number.isFinite(num)) continue;
+      this.params[key] = clamp(num, bounds.min, bounds.max);
+    }
   }
 
-  /** Resets the field to the initial state. PLACEHOLDER: sets B to 0. */
+  /**
+   * Restores A = 1, B = 0 and seeds B = 1 in the initial region(s), while
+   * preserving current chemistry parameters (DA, DB, feed, kill, dt).
+   */
   reset(options = {}) {
-    void options;
-    this.B.fill(0);
-    this._time = 0;
+    const { seedMode = 'default' } = options || {};
+    this.A.fill(1.0);
+    this.B.fill(0.0);
+
+    const w = this.width;
+    const h = this.height;
+    const cx = Math.floor(w / 2);
+    const cy = Math.floor(h / 2);
+    const minDim = Math.min(w, h);
+    const centerRadius = minDim < 8 ? 0 : Math.min(8, Math.floor(minDim * 0.04));
+
+    this._seedPatch(cx, cy, centerRadius);
+
+    // Add deterministic, asymmetric secondary patches on full-size grids so
+    // patterns spread quickly and organically without 4-way mirror symmetry.
+    if (seedMode === 'default' && minDim >= 64) {
+      const secondaryRadius = Math.max(2, Math.floor(centerRadius * 0.5));
+      const offsets = [
+        [0.21, 0.27, 0],
+        [0.74, 0.19, 1],
+        [0.29, 0.77, 1],
+        [0.81, 0.64, 0],
+        [0.58, 0.41, -1],
+      ];
+      for (const [fx, fy, delta] of offsets) {
+        const r = Math.max(1, secondaryRadius + delta);
+        this._seedPatch(Math.floor(w * fx), Math.floor(h * fy), r);
+      }
+    }
   }
 
-  /** Reproducible random reset. PLACEHOLDER: does nothing useful yet. */
+  /**
+   * Re-initializes A = 1, B = 0 and scatters reproducible B = 1 seed patches.
+   * @param {number|string} [seed] Optional seed for deterministic randomization.
+   */
   randomize(seed) {
-    void seed;
-    this.reset();
+    const rng = createRng(seed);
+    this.A.fill(1.0);
+    this.B.fill(0.0);
+
+    const w = this.width;
+    const h = this.height;
+    const minDim = Math.min(w, h);
+    const patchCount = Math.max(3, Math.min(16, Math.floor(minDim / 8)));
+    const radius = minDim < 12 ? 0 : Math.max(1, Math.min(6, Math.floor(minDim * 0.03)));
+
+    for (let i = 0; i < patchCount; i++) {
+      const px = Math.floor(rng() * w);
+      const py = Math.floor(rng() * h);
+      this._seedPatch(px, py, radius);
+    }
   }
 
-  /** Returns the B field. The consumer must NOT modify this array. */
+  /**
+   * Advances the Gray-Scott simulation by `iterations` explicit Euler steps
+   * using separate current/next buffers and periodic (wrap) boundaries.
+   */
+  step(iterations = 1) {
+    const count = Number.isFinite(iterations) ? Math.max(0, Math.floor(iterations)) : 0;
+    if (count === 0) return;
+
+    const w = this.width;
+    const h = this.height;
+    const { DA, DB, feed, kill, dt } = this.params;
+    const killPlusFeed = kill + feed;
+
+    for (let iter = 0; iter < count; iter++) {
+      const A = this.A;
+      const B = this.B;
+      const nextA = this.nextA;
+      const nextB = this.nextB;
+
+      for (let y = 0; y < h; y++) {
+        // Periodic wrap boundary along Y (top connects to bottom).
+        const ym = (y === 0 ? h - 1 : y - 1) * w;
+        const y0 = y * w;
+        const yp = (y === h - 1 ? 0 : y + 1) * w;
+
+        for (let x = 0; x < w; x++) {
+          // Periodic wrap boundary along X (left connects to right).
+          const xm = x === 0 ? w - 1 : x - 1;
+          const xp = x === w - 1 ? 0 : x + 1;
+
+          const i = y0 + x;
+          const a = A[i];
+          const b = B[i];
+
+          // 3x3 Karl Sims Laplacian stencil: center -1, cardinals 0.20, diagonals 0.05.
+          const lapA =
+            -a +
+            (A[y0 + xm] + A[y0 + xp] + A[ym + x] + A[yp + x]) * 0.2 +
+            (A[ym + xm] + A[ym + xp] + A[yp + xm] + A[yp + xp]) * 0.05;
+
+          const lapB =
+            -b +
+            (B[y0 + xm] + B[y0 + xp] + B[ym + x] + B[yp + x]) * 0.2 +
+            (B[ym + xm] + B[ym + xp] + B[yp + xm] + B[yp + xp]) * 0.05;
+
+          const abb = a * b * b;
+          const dA = DA * lapA - abb + feed * (1.0 - a);
+          const dB = DB * lapB + abb - killPlusFeed * b;
+
+          nextA[i] = clampUnit(a + dt * dA);
+          nextB[i] = clampUnit(b + dt * dB);
+        }
+      }
+
+      // Swap current <-> next buffers without allocating.
+      this.A = nextA;
+      this.B = nextB;
+      this.nextA = A;
+      this.nextB = B;
+    }
+  }
+
+  /**
+   * Returns the current B concentration field (Float32Array, order y * width + x).
+   * Consumers must treat the returned buffer as read-only.
+   */
   getB() {
     return this.B;
   }
