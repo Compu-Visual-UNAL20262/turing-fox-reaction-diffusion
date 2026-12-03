@@ -10,7 +10,7 @@
 turing-fox-reaction-diffusion/
 ├── index.html              # mounts #app (canvas) and #controls (UI)
 ├── package.json            # Vite + p5, dev/build/preview/test scripts
-├── vite.config.js          # not required; Vite uses index.html by default
+├── vite.config.js          # sets base: './' for GitHub Pages / subpath hosting
 ├── .gitignore
 ├── LICENSE                 # MIT (the 3D model keeps its own CC-BY license)
 ├── src/

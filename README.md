@@ -23,7 +23,7 @@ Vite starts a local development server (typically `http://localhost:5173`).
 ### Build & Test Commands
 
 ```bash
-npm test      # Run automated unit & integration tests (49/49 via node --test)
+npm test      # Run automated unit & integration tests (50/50 via node --test)
 npm run build # Build production bundle into dist/
 npm run preview # Preview the production build locally
 ```
@@ -96,7 +96,7 @@ turing-fox-reaction-diffusion/
 
 ## Verification
 
-- **Automated suite (`npm test`):** **49 / 49 passing** across `AnimalRenderer` (4), `State` & `App` integration (19), `ControlPanel` (11), `ReactionDiffusion` (9), and `TextureGenerator` (6).
+- **Automated suite (`npm test`):** **50 / 50 passing** across `AnimalRenderer` (5), `State` & `App` integration (19), `ControlPanel` (11), `ReactionDiffusion` (9), and `TextureGenerator` (6).
 - **Production build (`npm run build`):** Verified clean Vite build emitting `dist/` with bundled assets, shaders, and Latin WOFF2 font subsets.
 - **WebGL manual checklist:** See [`tests/integration-test.md`](tests/integration-test.md) and [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md) for live browser validation steps (UV checkerboard inspection, Phong component isolation, 30 s FPS check).
 

@@ -76,10 +76,10 @@ npm run build
 ```text
 Date:                    2026-12-03 (post-UX & visual polish pass on main)
 Commit / PR:             main (Fases 1-4 + preset reset)
-npm test:                49 / 49 passing (node --test), 0 skipped
+npm test:                50 / 50 passing (node --test), 0 skipped
   - ReactionDiffusion:   9 / 9
   - TextureGenerator:    6 / 6
-  - AnimalRenderer:      4 / 4
+  - AnimalRenderer:      5 / 5
   - ControlPanel (§B):   11 / 11
   - State + App (§D):    19 / 19
 npm run build:           passes; dist/ has index.html, hashed JS/CSS,
