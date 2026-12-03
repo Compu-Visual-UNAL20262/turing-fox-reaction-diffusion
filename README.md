@@ -7,9 +7,11 @@ surface is lit by a Phong shader.
 > **Current status:** Solver (`ReactionDiffusion`), dynamic texture/UI
 > (`TextureGenerator`, `ControlPanel`), and 3D fox + Phong shader
 > (`AnimalRenderer`, `Fox.obj`, `phong.vert`/`phong.frag`) are integrated on
-> `main`. Final UI tests and delivery evidence (Milestone 4) are in progress;
-> see [`docs/ARIADNA_AUDIT.md`](docs/ARIADNA_AUDIT.md) and
-> [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md).
+> `main`, with automated tests for all four modules plus end-to-end
+> `State`/`App` tests (`npm test` → 45/45). The remaining delivery evidence is
+> the in-browser WebGL validation (screenshots, 30 s FPS log); see
+> [`tests/integration-test.md`](tests/integration-test.md) for the exact manual
+> steps and [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md).
 
 ## Delivery objective
 
@@ -48,6 +50,45 @@ npm run preview
 ```
 
 Quick Milestone 0 check: see [`tests/smoke-test.md`](tests/smoke-test.md).
+
+To run the automated test suite (Node's built-in runner, no extra deps):
+
+```bash
+npm test
+```
+
+## Usage and interface
+
+When the app opens you see the 3D fox filling the canvas; its skin is the live
+Gray–Scott pattern. The control panel sits at the top-left.
+
+### Camera
+
+- **Rotate / orbit:** drag with the left mouse button (or one finger on touch).
+- **Zoom:** mouse wheel, or pinch on touch.
+- The camera is driven by p5's `orbitControl()`. Interacting with the control
+  panel does not rotate or zoom the scene.
+
+### Controls
+
+| Control | Effect |
+|---|---|
+| **Feed** (slider) | Gray–Scott `feed` rate. Changes the family of patterns; higher values favor denser growth. Range `0.010–0.100`, step `0.0001`. |
+| **Kill** (slider) | Gray–Scott `kill` rate. Balances how fast `B` is removed. Range `0.045–0.070`, step `0.0001`. |
+| **Speed** (slider) | Simulation steps per frame (`stepsPerFrame`, 1–12). It changes how fast the pattern evolves, **not** the integration `dt`. |
+| **Palette** (selector) | Color mapping of the `B` field: `frog` (green, default), `ocean` (blue), `lava` (purple → magenta → orange), `mono` (grayscale). Palettes only change color, never the chemistry. |
+| **Preset** (buttons) | `default`, `coral`, `mitosis` — load tuned `feed`/`kill` pairs that produce visually different patterns. The active preset is highlighted. |
+| **Pause / Resume** (button) | Freezes the chemistry (the fox stays interactive); Resume continues from the current field. |
+| **Reset** (button) | Restores the initial seeded condition (`A = 1`, `B = 0` plus the seed patches). |
+| **Randomize** (button) | Scatters new random seed patches to start a different pattern. |
+
+### Diagnostics
+
+- Press **`C`** to toggle a code-generated **checkerboard** texture on the fox
+  for live UV verification. It is a diagnostic overlay only and never replaces
+  the dynamic skin texture.
+- If the model or the shader fail to load, the app keeps running with a safe
+  fallback and shows a short notice at the bottom-left.
 
 ## Current code structure
 
@@ -133,11 +174,17 @@ changing the public signature without updating `docs/INTERFACES.md`.
 - **Milestone 0 — Project Foundation (completed):** runnable base, global state,
   modules as placeholders with defined contracts.
 - **Milestone 1 — Isolated modules (completed):** solver, texture/UI and
-  fox/shader modules implemented.
-- **Milestone 2 & 3 — Integration & Customization (in review):** Gray–Scott B
-  field drives dynamic palettes on the 3D fox with Phong lighting and controls.
-- **Milestone 4 — Delivery (pending):** full UI tests, performance/FPS log,
-  screenshots and demo video.
+  fox/shader modules implemented and unit-tested.
+- **Milestone 2 & 3 — Integration & Customization (completed):** the Gray–Scott
+  `B` field drives dynamic palettes on the 3D fox with Phong lighting; presets,
+  palettes, `feed`/`kill`/speed sliders, pause/resume, reset and randomize all
+  update the real state. Covered by automated `State`/`App` tests
+  (`tests/app-state.test.js`) and UI tests (`tests/control-panel.test.js`).
+- **Milestone 4 — Delivery (automated checks done; visual evidence pending):**
+  `npm test` (45/45), `npm run build` and `vite preview` (all assets HTTP 200)
+  pass. Still pending in a WebGL browser: checkerboard UV check, Phong component
+  isolation, a 30 s FPS measurement (`>= 24 FPS`), screenshots and the demo
+  video. Exact steps are in [`tests/integration-test.md`](tests/integration-test.md).
 
 ## Asset Attribution
 

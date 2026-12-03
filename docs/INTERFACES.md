@@ -146,6 +146,15 @@ Supported actions:
 - Sliders for `feed`, `kill` and speed show their current values.
 - Speed changes `stepsPerFrame`, not `dt`.
 - Choosing a preset updates both the solver and the visible values.
+- Slider `min`/`max`/`step` come from `PARAM_RANGES` in `src/config.js`. The
+  `feed` and `kill` sliders use `step: 0.0001` so the 4-decimal presets
+  (`coral feed 0.0545`, `mitosis feed 0.0367` / `kill 0.0649`) are exactly
+  representable and the thumb does not snap away from a preset value; `speed`
+  uses `step: 1` (integer steps per frame).
+- `update(state)` is defensive: a `null`/partial snapshot leaves the untouched
+  controls unchanged and never renders `NaN`. The active preset (when `feed`/
+  `kill` match a preset) is highlighted via an `is-active` class and
+  `aria-pressed="true"`.
 
 ## 6. Integration contract: `App`
 
@@ -162,3 +171,14 @@ animal.draw();
 The example is conceptual; the implementation must respect the p5 cycle
 (`preload`, `setup`, `draw`) and that the model/shader are loaded before
 drawing.
+
+**Robustness and diagnostics:**
+- If `loadModel` or `loadShader` fails, `App` keeps running through
+  `AnimalRenderer`'s safe fallback and shows a non-intrusive message in the
+  optional `#status` element (`index.html`). `setup()` also tolerates a missing
+  `#controls` container and runs without the panel.
+- `App.handleKey('c')` toggles a code-generated checkerboard texture for live UV
+  verification. While active it is shown instead of the dynamic texture, but the
+  Gray–Scott simulation keeps running and the default dynamic skin texture is
+  restored when toggled off; the checkerboard is never the shipped default
+  texture (per `docs/ASSET_POLICY.md`).

@@ -33,10 +33,14 @@ turing-fox-reaction-diffusion/
 │       └── shaders/              # phong.vert + phong.frag (served at assets/shaders/)
 ├── assets/                       # documentation notes & optional test assets (not bundled in dist/)
 └── tests/
+    ├── helpers/
+    │   └── mock-dom.js           # minimal DOM mock for node:test (no deps)
     ├── smoke-test.md
     ├── integration-test.md
     ├── reaction-diffusion.test.js
     ├── texture-generator.test.js
+    ├── control-panel.test.js     # Section B (UI) automated tests
+    ├── app-state.test.js         # Section D (State + App) automated tests
     └── animal-renderer.test.js
 ```
 
@@ -169,8 +173,12 @@ There are no scattered global variables. Structure:
 ```js
 state.simulation = { width, height, DA, DB, feed, kill, dt, stepsPerFrame, boundary, paused }
 state.texture    = { palette }
-state.scene      = { rotationX, rotationY, scale }
 ```
+
+> The interactive camera is owned by p5's `orbitControl()` at render time and
+> the model's base orientation/scale live in `DEFAULT_TRANSFORM` (`config.js`),
+> so `State` deliberately holds no scene rotation/scale (there is no second,
+> unused source of truth for the view transform).
 
 Rules:
 

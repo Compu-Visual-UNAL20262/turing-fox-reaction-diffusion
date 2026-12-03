@@ -34,6 +34,25 @@ body {
   z-index: 10;
 }
 
+/* Non-intrusive status notice (asset load failures). */
+#status {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  z-index: 10;
+  max-width: 360px;
+  padding: 8px 12px;
+  background: rgba(120, 30, 30, 0.9);
+  border: 1px solid rgba(255, 140, 140, 0.5);
+  border-radius: 6px;
+  color: #ffe6e6;
+  font-size: 12px;
+}
+
+#status[hidden] {
+  display: none;
+}
+
 .control-panel {
   width: 260px;
   max-height: calc(100vh - 32px);
@@ -121,4 +140,18 @@ body {
 
 .control-panel button:hover {
   background: #3a3a3a;
+}
+
+.control-panel button:focus-visible,
+.control-panel input[type='range']:focus-visible,
+.control-panel select:focus-visible {
+  outline: 2px solid #77bdfb;
+  outline-offset: 2px;
+}
+
+/* Active preset indicator (set via ControlPanel.update + aria-pressed). */
+.control-panel__presets button.is-active {
+  background: #2f5f8a;
+  border-color: #77bdfb;
+  color: #ffffff;
 }

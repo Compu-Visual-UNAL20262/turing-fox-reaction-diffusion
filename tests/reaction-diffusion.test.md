@@ -1,20 +1,25 @@
-# Gray-Scott solver tests — Farid (pending)
+# Gray-Scott solver tests — Farid (implemented)
 
-This file reserves the place for the solver test. Farid replaces it with an
-executable test (for example with Vitest or Node) once he has the first version
-of `src/core/ReactionDiffusion.js`.
+> **Status:** done. This placeholder has been replaced by the executable test
+> `tests/reaction-diffusion.test.js`, run with `node --test` (`npm test`). No
+> extra test-runner dependency was added; `package.json` uses `"test": "node
+> --test"`.
 
-Minimal cases to cover (from docs/TEST_PLAN.md, section A):
+The executable test covers all Section A criteria from `docs/TEST_PLAN.md`:
 
 - A starts at 1 and B at 0 except the seeds.
-- `step(n)` produces changes in the field.
-- `getB()` returns a Float32Array of length width*height, order y*width + x.
-- No NaN or Infinity; values within the documented range.
-- `reset()` restores the initial state.
-- `randomize(seed)` is reproducible with the same seed.
-- Changing feed/kill alters the pattern.
-- The default/coral/mitosis presets set the correct parameters.
+- `step(n)` produces changes in the field (and `step(n)` == n× `step(1)`).
+- `getB()` returns a `Float32Array` of length `width*height`, order `y*width + x`.
+- No `NaN`/`Infinity`; values stay within `[0, 1]` over a 500-step run.
+- `reset()` restores the initial state while preserving parameters.
+- `randomize(seed)` is reproducible with the same seed and differs across seeds.
+- Changing `feed`/`kill` alters the pattern; parameters are clamped.
+- The `default`/`coral`/`mitosis` presets set the correct parameters.
 
-Note: a test runner is not included in package.json yet, to avoid imposing a
-dependency that Farid may prefer to choose. If Vitest is adopted, add
-`"test": "vitest"` to the scripts and document it in WORKFLOW.md.
+Run it with:
+
+```bash
+npm test
+# or just the solver file:
+node --test tests/reaction-diffusion.test.js
+```

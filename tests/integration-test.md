@@ -71,12 +71,64 @@ npm run build
 
 ## Run log
 
+### Automated checks (verified in CI-like environment, no WebGL browser)
+
+```text
+Date:                    2025 (final integration pass, feature/angel-app-integration)
+Commit / PR:             feature/angel-app-integration → main (PR #5)
+npm test:                45 / 45 passing (node --test), 0 skipped
+  - ReactionDiffusion:   9 / 9
+  - TextureGenerator:    5 / 5
+  - AnimalRenderer:      4 / 4
+  - ControlPanel (§B):   10 / 10
+  - State + App (§D):    17 / 17
+npm run build:           passes; dist/ has index.html, hashed JS/CSS,
+                         assets/models/Fox.{obj,mtl}, assets/shaders/phong.{vert,frag}
+                         (no README.txt or junk)
+vite preview:            /, JS, CSS, Fox.obj, Fox.mtl, phong.vert, phong.frag → HTTP 200
+```
+
+> **Not run here:** the in-browser WebGL checks below (rendering, console,
+> interactive controls, FPS). This environment has no interactive WebGL browser
+> or capture tooling, so those are left as manual steps and are **not** reported
+> as passing.
+
+### Manual WebGL evidence to capture (run on your machine)
+
+Run `npm run dev` and open the printed URL in a WebGL-capable browser, then:
+
+1. **Console:** open DevTools; confirm **0 errors** on load and during use.
+2. **Model & transform:** the fox is centered, correctly oriented and scaled;
+   drag to orbit and scroll to zoom. Confirm dragging a slider does **not**
+   rotate the scene.
+3. **Dynamic texture:** the skin pattern evolves over time with no interaction;
+   it is not a static image.
+4. **UV check:** press **`C`** to show the checkerboard; inspect head, ears,
+   back, legs and tail for blank/stretched/inverted regions. If inverted, add
+   `flipU: true` / `flipV: true` to `p.loadModel` options in `src/app.js`.
+   Capture a screenshot. Press `C` again to return to the dynamic texture.
+5. **Phong components:** temporarily edit `DEFAULT_LIGHTING` in `src/config.js`:
+   `lightColor [0,0,0]` removes diffuse; `ambientColor [0,0,0]` deepens shadows;
+   `shininess` 8 vs 64 changes highlight size; `specularStrength` changes
+   highlight intensity. Confirm the texture stays readable with lighting on.
+6. **Controls:** exercise `Feed`, `Kill`, `Speed`, `Palette` (all four),
+   `Preset` (default/coral/mitosis give distinct patterns), `Pause`/`Resume`,
+   `Reset`, `Randomize`. Confirm each has an observable effect.
+7. **FPS:** measure the frame rate for 30 s (DevTools performance / FPS meter);
+   record it below. Target `>= 24 FPS`.
+8. **Evidence:** save a screenshot per preset, a 2-palette comparison, and a
+   30–60 s demo video (rotation + controls). Fill in the fields below.
+
 ```text
 Date:
 Commit / PR:
-Resolution used:         ___ × ___
+Browser / GPU:
+Resolution used:         ___ × ___ (canvas), 256 × 256 (simulation grid)
 stepsPerFrame:           ___
 FPS measured (30 s):     ___
 Console errors:          none / ...
+UV checkerboard OK:      yes / no (flipU/flipV applied? ___)
+Phong components OK:     ambient / diffuse / specular / shininess
+Screenshots / video:     (links or file names)
 Notes:
 ```

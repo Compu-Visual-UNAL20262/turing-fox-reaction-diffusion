@@ -36,10 +36,16 @@ export const PRESETS = {
 /** Initial available palettes (affect color only, not the chemistry). */
 export const PALETTES = ['frog', 'ocean', 'lava', 'mono'];
 
-/** UI control ranges (see docs/INTERFACES.md and the plan). */
+/**
+ * UI control ranges (see docs/INTERFACES.md and the plan).
+ *
+ * feed/kill use step 0.0001 so the 4-decimal presets (coral feed 0.0545,
+ * mitosis feed 0.0367 / kill 0.0649) are exactly representable by the sliders
+ * and the thumb does not snap away from a preset value.
+ */
 export const PARAM_RANGES = {
-  feed: { min: 0.01, max: 0.1, step: 0.001, default: 0.055 },
-  kill: { min: 0.045, max: 0.07, step: 0.001, default: 0.062 },
+  feed: { min: 0.01, max: 0.1, step: 0.0001, default: 0.055 },
+  kill: { min: 0.045, max: 0.07, step: 0.0001, default: 0.062 },
   speed: { min: 1, max: 12, step: 1, default: 5 },
 };
 

@@ -42,16 +42,15 @@ export class State {
       palette: cfg.palette,
     };
 
-    this.scene = {
-      rotationX: 0,
-      rotationY: 0,
-      scale: 1,
-    };
+    // Note on the camera/scene transform: the interactive camera is handled by
+    // p5's orbitControl() at render time, and the model's base orientation and
+    // scale live in DEFAULT_TRANSFORM (src/config.js). There is intentionally no
+    // scene rotation/scale stored here, so there is no second, unused source of
+    // truth for the view transform.
 
     // Apply shallow overrides per section.
     Object.assign(this.simulation, overrides.simulation || {});
     Object.assign(this.texture, overrides.texture || {});
-    Object.assign(this.scene, overrides.scene || {});
   }
 
   /** Applies a chemistry preset (feed/kill only). */

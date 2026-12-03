@@ -1,8 +1,27 @@
 # Audit Report — Ariadna (and Farid Baseline)
 
-> **Audit date:** 2026-12-03  
-> **Audited commit on `main`:** `aa6b992` (after merging PR #1 `feature/farid-gray-scott` and PR #2 `feature/ariadna-texture-ui`)  
+> **Audit date:** 2026-12-03 (updated after the final integration pass)
+> **Audited commit on `main`:** `aa6b992` (after merging PR #1 and PR #2);
+> **resolution tracked against** `feature/angel-app-integration` (PR #5).
 > **Reference documents:** [`docs/INTERFACES.md`](INTERFACES.md), [`docs/INTEGRATION_CONTRACT.md`](INTEGRATION_CONTRACT.md), [`docs/TEST_PLAN.md`](TEST_PLAN.md), [`docs/RUBRIC.md`](RUBRIC.md), [`docs/PROJECT_PLAN.md`](PROJECT_PLAN.md), [`docs/WORKFLOW.md`](WORKFLOW.md), [`docs/team/ARIADNA.md`](team/ARIADNA.md), [`docs/team/FARID.md`](team/FARID.md)
+
+---
+
+## 0. Resolution status (final integration pass, PR #5)
+
+| Item | Status |
+|---|---|
+| 1. `ControlPanel` automated tests (§B) | **Resolved** — `tests/control-panel.test.js` (10 tests). |
+| 2. Visual validation in browser | **Pending (manual, WebGL only)** — steps in `tests/integration-test.md`. |
+| 3. Per-pixel allocations in `TextureGenerator` | **Resolved** — module-level palette LUTs; `updateFromField()` does zero per-pixel/per-frame heap allocations. |
+| 4. Slider `step` vs 4-decimal presets | **Resolved** — `PARAM_RANGES.feed/kill.step = 0.0001` in `src/config.js`; `docs/INTERFACES.md` updated. |
+| 5. UI interactions triggering `orbitControl()` | **Resolved** — `ControlPanel` stops `mousedown`/`pointerdown`/`touchstart`/`wheel` from reaching `window`. |
+| 6. Robustness/UX polish | **Resolved** — palette names validated against the module palette map, defensive `update(state)`, active-preset highlight (`is-active` + `aria-pressed`), aria labels and focus styles. |
+
+The per-pixel allocation fix (item 3), slider-step change (item 4), the
+`orbitControl()` fix (item 5) and the robustness polish (item 6) were applied by
+Angel during integration (PR #5) in coordination with Ariadna's ownership of
+`src/texture/*`, `src/ui/*` and `src/styles.css`, and are noted in the PR.
 
 ---
 
@@ -117,9 +136,9 @@ Items **1** and **2** are required to satisfy [`docs/TEST_PLAN.md`](TEST_PLAN.md
 
 Work on `feature/ariadna-texture-ui` (sync with `origin/main` first so you start from `aa6b992`), apply the updates to your owned files (`src/texture/TextureGenerator.js`, `src/ui/ControlPanel.js`, `src/styles.css`, and `tests/control-panel.test.js` / `tests/texture-generator.test.js`), and open your follow-up Pull Request toward `main` (PR #4 in [`docs/WORKFLOW.md`](WORKFLOW.md)) once the checklist passes:
 
-- [ ] `npm test` passes (`tests/reaction-diffusion.test.js`, `tests/texture-generator.test.js`, and new `tests/control-panel.test.js`).
-- [ ] `npm run build` passes cleanly.
-- [ ] Zero heap allocations per pixel/frame in `TextureGenerator.updateFromField()`.
-- [ ] Dragging `Feed`/`Kill`/`Speed` sliders in `npm run dev` does not rotate the 3D scene (`orbitControl()`), and no browser console errors appear.
-- [ ] Slider `step` coordination with `src/config.js` resolved with Angel.
-- [ ] Screenshots of presets (`default`, `coral`, `mitosis`) and palettes (`frog`, `ocean`, `lava`, `mono`) attached to the PR.
+- [x] `npm test` passes (`tests/reaction-diffusion.test.js`, `tests/texture-generator.test.js`, and new `tests/control-panel.test.js`). — **45/45 total.**
+- [x] `npm run build` passes cleanly.
+- [x] Zero heap allocations per pixel/frame in `TextureGenerator.updateFromField()`. — **module-level palette LUTs.**
+- [ ] Dragging `Feed`/`Kill`/`Speed` sliders in `npm run dev` does not rotate the 3D scene (`orbitControl()`), and no browser console errors appear. — **code fix applied (event propagation stopped); needs a manual WebGL confirmation.**
+- [x] Slider `step` coordination with `src/config.js` resolved with Angel. — **`step: 0.0001` for feed/kill.**
+- [ ] Screenshots of presets (`default`, `coral`, `mitosis`) and palettes (`frog`, `ocean`, `lava`, `mono`) attached to the PR. — **pending manual capture.**

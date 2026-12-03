@@ -35,6 +35,18 @@ export class App {
     this.ui = null;
     this.foxModel = null;
     this.phongShader = null;
+
+    // Load-failure flags surfaced to the user via a non-intrusive notice.
+    this.modelFailed = false;
+    this.shaderFailed = false;
+
+    // Optional UV diagnostic: when true, a code-generated checkerboard is shown
+    // on the fox instead of the dynamic texture (toggled with the 'C' key). This
+    // is a temporary diagnostic view; the Gray-Scott simulation keeps running
+    // and the default dynamic skin texture is restored when toggled off. It is
+    // never the shipped default texture (see docs/ASSET_POLICY.md).
+    this.uvDiagnostic = false;
+    this.checkerImage = null;
   }
 
   preload() {
@@ -45,6 +57,8 @@ export class App {
       failureCallback: (err) => {
         console.error(`Failed to load model "${MODEL_PATH}":`, err);
         this.foxModel = null;
+        this.modelFailed = true;
+        this._showNotice();
       },
     });
 
@@ -55,6 +69,8 @@ export class App {
       (err) => {
         console.error('Failed to load Phong shader:', err);
         this.phongShader = null;
+        this.shaderFailed = true;
+        this._showNotice();
       },
     );
   }
@@ -82,11 +98,22 @@ export class App {
     this.renderer = new AnimalRenderer(p, this.foxModel, this.phongShader);
     this.renderer.setLighting(DEFAULT_LIGHTING);
 
-    this.ui = new ControlPanel({
-      parent: document.querySelector('#controls'),
-      initialState: this.state.snapshot(),
-      onAction: (action) => this.handleAction(action),
-    });
+    // The UI mounts in #controls. If the container is missing, keep running
+    // headlessly (canvas + simulation) instead of throwing during setup.
+    const controlsParent =
+      typeof document !== 'undefined' ? document.querySelector('#controls') : null;
+    if (controlsParent) {
+      this.ui = new ControlPanel({
+        parent: controlsParent,
+        initialState: this.state.snapshot(),
+        onAction: (action) => this.handleAction(action),
+      });
+    } else {
+      console.warn('#controls container not found; running without the control panel.');
+    }
+
+    // Surface any preload failure that happened before setup ran.
+    this._showNotice();
   }
 
   /** Translates UI actions into state changes. */
@@ -117,7 +144,7 @@ export class App {
         // Unknown action: safely ignored.
         break;
     }
-    this.ui.update(this.state.snapshot());
+    if (this.ui) this.ui.update(this.state.snapshot());
   }
 
   handleSimulationAction(name) {
@@ -146,14 +173,19 @@ export class App {
     }
     this.texture.setPalette(this.state.texture.palette);
     this.texture.updateFromField(this.simulation.getB());
-    this.renderer.setTexture(this.texture.getImage());
+
+    if (this.uvDiagnostic) {
+      this.renderer.setTexture(this._getCheckerImage());
+    } else {
+      this.renderer.setTexture(this.texture.getImage());
+    }
   }
 
   /** Draws the WEBGL scene. Called from p.draw(). */
   render() {
     const p = this.p;
     p.background(18);
-    p.orbitControl(); // provisional interactive camera
+    p.orbitControl(); // interactive camera (rotate: drag, zoom: scroll/pinch)
     this.renderer.draw();
   }
 
@@ -165,5 +197,60 @@ export class App {
   /** Keeps the canvas fitted to the window size. */
   onResize() {
     this.p.resizeCanvas(this.p.windowWidth, this.p.windowHeight);
+  }
+
+  /**
+   * Keyboard hook (wired from main.js). 'C' toggles the UV checkerboard
+   * diagnostic without disturbing the running simulation.
+   */
+  handleKey(key) {
+    if (key === 'c' || key === 'C') {
+      this.uvDiagnostic = !this.uvDiagnostic;
+    }
+  }
+
+  /** Lazily builds a code-generated checkerboard p5.Image for UV verification. */
+  _getCheckerImage() {
+    if (this.checkerImage) return this.checkerImage;
+    const p = this.p;
+    const size = 256;
+    const cells = 8;
+    const cell = size / cells;
+    const img = p.createImage(size, size);
+    img.loadPixels();
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const on = ((Math.floor(x / cell) + Math.floor(y / cell)) & 1) === 0;
+        const v = on ? 235 : 30;
+        const i = (y * size + x) * 4;
+        img.pixels[i] = on ? v : 40;
+        img.pixels[i + 1] = v;
+        img.pixels[i + 2] = on ? 40 : v;
+        img.pixels[i + 3] = 255;
+      }
+    }
+    img.updatePixels();
+    this.checkerImage = img;
+    return img;
+  }
+
+  /**
+   * Shows a non-intrusive notice in #status (if present) when the model or the
+   * shader failed to load. The app keeps running via AnimalRenderer's fallback.
+   */
+  _showNotice() {
+    if (typeof document === 'undefined') return;
+    const el = document.querySelector('#status');
+    if (!el) return;
+    const messages = [];
+    if (this.modelFailed) messages.push('3D model failed to load — using fallback shape.');
+    if (this.shaderFailed) messages.push('Phong shader failed to load — using basic lighting.');
+    if (messages.length === 0) {
+      el.textContent = '';
+      el.hidden = true;
+      return;
+    }
+    el.textContent = messages.join(' ');
+    el.hidden = false;
   }
 }
