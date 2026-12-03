@@ -1,19 +1,3 @@
-/**
- * PLACEHOLDER of the texture generator. Owner: Ariadna.
- *
- * Converts the solver's B field into a reusable p5.Image. This version keeps
- * the contract in docs/INTERFACES.md (section 3) and offers a minimal
- * B -> grayscale mapping so the texture is visible during Milestone 0.
- *
- * Ariadna must implement the real palettes (frog, ocean, lava, mono) and the
- * final conversion, WITHOUT changing the public signature.
- *
- * Public contract:
- *   new TextureGenerator(p, width, height, palette)
- *   tex.setPalette('ocean')
- *   tex.updateFromField(fieldB)   // Float32Array, order y*width + x
- *   tex.getImage()                // p5.Image
- */
 export class TextureGenerator {
   /**
    * @param {object} p p5 instance (instance mode).
@@ -22,32 +6,30 @@ export class TextureGenerator {
     this.p = p;
     this.width = width;
     this.height = height;
-    this.palette = palette;
+    this.palette = this._validPaletteName(palette);
 
     // A single image is created and reused (do not recreate per frame).
     this.image = p.createImage(width, height);
   }
 
   setPalette(name) {
-    this.palette = name;
+    this.palette = this._validPaletteName(name);
   }
 
-  /**
-   * Updates the image pixels from the B field.
-   * PLACEHOLDER: grayscale. Ariadna applies the real palettes here.
-   */
   updateFromField(fieldB) {
     if (!fieldB || fieldB.length !== this.width * this.height) return;
 
     const img = this.image;
+    const palette = this._getPaletteStops(this.palette);
     img.loadPixels();
     for (let i = 0; i < fieldB.length; i++) {
-      const v = Math.max(0, Math.min(1, fieldB[i]));
-      const c = Math.round(v * 255);
+      const raw = fieldB[i];
+      const v = Number.isFinite(raw) ? Math.max(0, Math.min(1, raw)) : 0;
+      const c = this._samplePalette(palette, v);
       const p = i * 4;
-      img.pixels[p] = c;
-      img.pixels[p + 1] = c;
-      img.pixels[p + 2] = c;
+      img.pixels[p] = c[0];
+      img.pixels[p + 1] = c[1];
+      img.pixels[p + 2] = c[2];
       img.pixels[p + 3] = 255;
     }
     img.updatePixels();
@@ -55,5 +37,52 @@ export class TextureGenerator {
 
   getImage() {
     return this.image;
+  }
+
+  _validPaletteName(name) {
+    return ['frog', 'ocean', 'lava', 'mono'].includes(name) ? name : 'frog';
+  }
+
+  _getPaletteStops(name) {
+    const palettes = {
+      frog: [
+        [18, 24, 20], //background
+        [35, 95, 55], //figure
+        [74, 190, 92], //shine
+        [210, 245, 160],
+      ],
+      ocean: [
+        [8, 14, 38],
+        [18, 64, 130],
+        [24, 145, 190],
+        [180, 235, 245],
+      ],
+      lava: [
+        [20, 8, 35],
+        [115, 20, 150],
+        [235, 70, 120],
+        [255, 190, 70],
+      ],
+      mono: [
+        [12, 12, 12],
+        [92, 92, 92],
+        [180, 180, 180],
+        [248, 248, 248],
+      ],
+    };
+    return palettes[name];
+  }
+
+  _samplePalette(stops, value) {
+    const scaled = value * (stops.length - 1);
+    const lowIndex = Math.floor(scaled);
+    const highIndex = Math.min(stops.length - 1, lowIndex + 1);
+    const mix = scaled - lowIndex;
+    const low = stops[lowIndex];
+    const high = stops[highIndex];
+
+    return low.map((channel, index) =>
+      Math.round(channel + (high[index] - channel) * mix)
+    );
   }
 }
