@@ -1,10 +1,7 @@
-// PLACEHOLDER of the Phong fragment shader. Owner: Nicolas.
-//
-// Must explicitly implement: ambient + diffuse + specular, using the dynamic
-// texture as the base color. The skeleton below shows the expected form
-// (see docs/INTERFACES.md section 4). Nicolas completes and verifies it.
-//
-//   I = ka*Ia + kd*Il*max(dot(N,L),0) + ks*Il*pow(max(dot(R,V),0), shininess)
+// Explicit Phong fragment shader (view space). Owner: Nicolas.
+//   I = ka*Ia + kd*Il*max(dot(N,L), 0) + ks*Il*pow(max(dot(R,V), 0), shininess)
+// Note: uPhongAmbientColor and uPhongShininess use a custom prefix so p5.js
+// does not overwrite them with its internal fillShader lighting uniforms.
 
 precision highp float;
 
@@ -14,10 +11,10 @@ varying vec3 vViewPosition;
 
 uniform sampler2D uTexture;
 uniform vec3 uLightDirection;
-uniform vec3 uAmbientColor;
+uniform vec3 uPhongAmbientColor;
 uniform vec3 uLightColor;
 uniform vec3 uSpecularColor;
-uniform float uShininess;
+uniform float uPhongShininess;
 uniform float uSpecularStrength;
 
 void main() {
@@ -28,10 +25,11 @@ void main() {
   vec3 V = normalize(-vViewPosition);
   vec3 R = reflect(-L, N);
 
-  vec3 ambient = uAmbientColor * baseColor;
+  vec3 ambient = uPhongAmbientColor * baseColor;
   float diff = max(dot(N, L), 0.0);
   vec3 diffuse = uLightColor * baseColor * diff;
-  float spec = pow(max(dot(R, V), 0.0), uShininess);
+  // Restrict specular highlights to surfaces facing the light source.
+  float spec = diff > 0.0 ? pow(max(dot(R, V), 0.0), uPhongShininess) : 0.0;
   vec3 specular = uSpecularColor * spec * uSpecularStrength;
 
   vec3 color = ambient + diffuse + specular;

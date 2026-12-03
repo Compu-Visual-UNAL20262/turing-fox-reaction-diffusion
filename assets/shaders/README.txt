@@ -1,3 +1,4 @@
-Folder reserved for shaders if the team decides to separate them from the
-model/ module. For now phong.vert and phong.frag live in src/model/ next to the
-renderer that uses them (decision recorded in docs/ARCHITECTURE.md).
+Runtime GLSL shaders live in `public/assets/shaders/` (`phong.vert` and
+`phong.frag`) so Vite serves them at `assets/shaders/...` in both development
+(`npm run dev`) and production builds (`npm run build`), as recorded in
+`docs/ARCHITECTURE.md`.

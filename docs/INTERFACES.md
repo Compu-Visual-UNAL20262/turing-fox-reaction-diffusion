@@ -87,7 +87,7 @@ const animal = new AnimalRenderer(p, foxModel, phongShader);
 animal.setTexture(image);
 animal.setLighting({
   lightDirection: [0.4, -0.7, -0.5],
-  ambientColor: [0.18, 0.18, 0.18],
+  ambientColor: [0.3, 0.3, 0.3],
   lightColor: [1.0, 1.0, 1.0],
   specularColor: [1.0, 1.0, 1.0],
   shininess: 32,
@@ -97,8 +97,13 @@ animal.draw();
 ```
 
 **Mandatory conditions:**
-- The model is loaded from `assets/models/Fox.obj` (or the local path defined in
-  config).
+- The model is stored locally at `public/assets/models/Fox.obj` (served by Vite
+  at `'assets/models/Fox.obj'`, or the local path defined in `src/config.js`
+  alongside `DEFAULT_TRANSFORM`).
+- The shaders live in `public/assets/shaders/phong.vert` and
+  `public/assets/shaders/phong.frag` (served at `'assets/shaders/...'`) and
+  use `uPhongAmbientColor` / `uPhongShininess` to avoid uniform collisions with
+  `p5.js` built-in shader uniforms.
 - The OBJ must have verifiable UV; check `vt` and UV references in the faces.
 - The shader samples the texture through the UV coordinates and uses correctly
   transformed normals.

@@ -4,12 +4,12 @@ Academic project in **p5.js + WEBGL**: a 3D fox whose skin uses a texture
 generated in real time by the Gray–Scott reaction-diffusion model and whose
 surface is lit by a Phong shader.
 
-> **Current status: MILESTONE 0 — Project Foundation (completed).**
-> The project starts with a WEBGL canvas, a basic 3D scene (provisional
-> textured sphere), centralized global state and all modules as placeholders
-> that honor the contracts in [`docs/INTERFACES.md`](docs/INTERFACES.md).
-> There is no fox, real Gray–Scott solver or final Phong shader yet: that
-> belongs to the following milestones.
+> **Current status:** Solver (`ReactionDiffusion`), dynamic texture/UI
+> (`TextureGenerator`, `ControlPanel`), and 3D fox + Phong shader
+> (`AnimalRenderer`, `Fox.obj`, `phong.vert`/`phong.frag`) are integrated on
+> `main`. Final UI tests and delivery evidence (Milestone 4) are in progress;
+> see [`docs/ARIADNA_AUDIT.md`](docs/ARIADNA_AUDIT.md) and
+> [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md).
 
 ## Delivery objective
 
@@ -64,20 +64,19 @@ turing-fox-reaction-diffusion/
 │   ├── config.js    # Angel  - default config, presets, palettes, ranges
 │   ├── styles.css   # Ariadna
 │   ├── core/
-│   │   ├── State.js            # Angel  - centralized global state
-│   │   └── ReactionDiffusion.js # Farid  (placeholder)
+│   │   ├── State.js             # Angel  - centralized global state
+│   │   └── ReactionDiffusion.js # Farid  - Gray-Scott solver
 │   ├── texture/
-│   │   └── TextureGenerator.js  # Ariadna (placeholder)
+│   │   └── TextureGenerator.js  # Ariadna - dynamic p5.Image generator
 │   ├── model/
-│   │   ├── AnimalRenderer.js    # Nicolas (placeholder: sphere)
-│   │   ├── phong.vert           # Nicolas (placeholder)
-│   │   └── phong.frag           # Nicolas (placeholder)
+│   │   └── AnimalRenderer.js    # Nicolas - fox mesh + Phong shader wrapper
 │   └── ui/
-│       └── ControlPanel.js      # Ariadna (placeholder)
-├── assets/
-│   ├── models/      # Fox.obj (placed by Nicolas)
-│   ├── textures/
-│   └── shaders/
+│       └── ControlPanel.js      # Ariadna - controls panel
+├── public/
+│   └── assets/
+│       ├── models/  # Fox.obj + Fox.mtl (served at assets/models/)
+│       └── shaders/ # phong.vert + phong.frag (served at assets/shaders/)
+├── assets/          # documentation notes and optional test assets
 └── tests/
 ```
 
@@ -131,15 +130,20 @@ changing the public signature without updating `docs/INTERFACES.md`.
 
 ## Milestones
 
-- **Milestone 0 — Project Foundation (current, completed):** runnable base,
-  global state, modules as placeholders with defined contracts.
-- **Milestone 1 — Isolated modules:** solver, texture/UI and fox/shader working
-  separately with test data.
-- **Milestone 2 — First integration:** the real B field updates the texture on
-  the fox.
-- **Milestone 3 — Customization:** presets, palettes, sliders, reset and
-  randomize affect the app.
-- **Milestone 4 — Delivery:** tests, README, OBJ license, screenshots and demo.
+- **Milestone 0 — Project Foundation (completed):** runnable base, global state,
+  modules as placeholders with defined contracts.
+- **Milestone 1 — Isolated modules (completed):** solver, texture/UI and
+  fox/shader modules implemented.
+- **Milestone 2 & 3 — Integration & Customization (in review):** Gray–Scott B
+  field drives dynamic palettes on the 3D fox with Phong lighting and controls.
+- **Milestone 4 — Delivery (pending):** full UI tests, performance/FPS log,
+  screenshots and demo video.
+
+## Asset Attribution
+
+- 3D Model: **"Fox" (Low Poly)** by **Poly by Google**, licensed under
+  **Creative Commons Attribution (CC-BY)** via
+  https://poly.pizza/m/10u8FYPC5Br (details in [`docs/ASSET_SOURCES.md`](docs/ASSET_SOURCES.md)).
 
 ## Expected result
 

@@ -1,42 +1,43 @@
 # Architecture and data flow
 
-> **Status: MILESTONE 0 — Project Foundation (completed).**
-> The project base starts with placeholders. The final solver, texture, fox
-> and shader arrive in the following milestones (see `PROJECT_PLAN.md`,
-> section 7).
+> **Status: Integrated pipeline (Solver + Texture/UI + 3D Fox/Phong).**
+> See `docs/PROJECT_PLAN.md` (section 7) and `docs/ARIADNA_AUDIT.md` for
+> remaining polish and final delivery validation.
 
-## 0. Real code structure (Milestone 0)
+## 0. Real code structure
 
 ```text
 turing-fox-reaction-diffusion/
 ├── index.html              # mounts #app (canvas) and #controls (UI)
-├── package.json            # Vite + p5, dev/build/preview scripts
+├── package.json            # Vite + p5, dev/build/preview/test scripts
 ├── vite.config.js          # not required; Vite uses index.html by default
 ├── .gitignore
-├── LICENSE                 # MIT (the 3D model keeps its own license)
+├── LICENSE                 # MIT (the 3D model keeps its own CC-BY license)
 ├── src/
-│   ├── main.js             # Angel - minimal entry point (creates p5)
-│   ├── app.js              # Angel - coordinator (update/render/reset)
-│   ├── config.js           # Angel - DEFAULT_CONFIG, presets, palettes, ranges
-│   ├── styles.css          # Ariadna - styles (placeholder)
+│   ├── main.js             # Angel - minimal entry point (creates p5 + preload)
+│   ├── app.js              # Angel - coordinator (preload/setup/update/render/reset)
+│   ├── config.js           # Angel - DEFAULT_CONFIG, presets, palettes, ranges, lighting, transform
+│   ├── styles.css          # Ariadna - control panel styles
 │   ├── core/
 │   │   ├── State.js        # Angel - centralized global state
-│   │   └── ReactionDiffusion.js  # Farid (placeholder)
+│   │   └── ReactionDiffusion.js  # Farid - Gray-Scott solver
 │   ├── texture/
-│   │   └── TextureGenerator.js   # Ariadna (placeholder)
+│   │   └── TextureGenerator.js   # Ariadna - B field -> reusable p5.Image
 │   ├── model/
-│   │   ├── AnimalRenderer.js     # Nicolas (placeholder: sphere)
-│   │   ├── phong.vert            # Nicolas (placeholder)
-│   │   └── phong.frag            # Nicolas (placeholder)
+│   │   └── AnimalRenderer.js     # Nicolas - fox mesh + Phong shader wrapper
 │   └── ui/
-│       └── ControlPanel.js       # Ariadna (placeholder)
-├── assets/
-│   ├── models/   # Fox.obj (placed by Nicolas; see ASSET_SOURCES.md)
-│   ├── textures/ # optional test checkerboard
-│   └── shaders/  # reserved; for now the shaders live in src/model/
+│       └── ControlPanel.js       # Ariadna - sliders, palettes, presets, actions
+├── public/
+│   └── assets/
+│       ├── models/               # Fox.obj + Fox.mtl (served at assets/models/)
+│       └── shaders/              # phong.vert + phong.frag (served at assets/shaders/)
+├── assets/                       # documentation notes & optional test assets (not bundled in dist/)
 └── tests/
     ├── smoke-test.md
-    └── reaction-diffusion.test.md  # Farid turns this into an executable test
+    ├── integration-test.md
+    ├── reaction-diffusion.test.js
+    ├── texture-generator.test.js
+    └── animal-renderer.test.js
 ```
 
 ### Deviations from the proposed structure sketch
@@ -60,8 +61,10 @@ The current structure is kept for these reasons:
   centralized global state the prompt asked for explicitly. Before, the "shared
   state" was described but had no file of its own.
 - `config.js` plays the "Constants" role from the sketch.
-- The shaders are left in `src/model/` (next to the renderer that uses them);
-  `assets/shaders/` stays reserved in case the team decides to move them.
+- The shaders and runtime model live in `public/assets/shaders/` and
+  `public/assets/models/` so Vite serves them at `assets/...` in development and
+  copies them into `dist/assets/` on `npm run build`; `assets/` keeps only
+  non-runtime documentation/test notes.
 
 ## 1. Overview
 
@@ -185,20 +188,17 @@ Rules:
 - Build tool: **Vite**; p5 as an npm dependency; p5 **instance mode** (not
   global functions) for ES-module compatibility.
 - Global state in a single `State` module with validated methods.
-- Frame flow fixed in `App.update()` + `App.render()`; `main.js` only creates
-  the p5 instance and delegates.
-- Provisional camera with `orbitControl()`; provisional object `sphere(150)`.
-- Shaders in `src/model/`; `pixelDensity(1)` for the texture.
-- Code license: MIT; external assets keep their own.
+- Frame flow fixed in `App.preload()` + `App.setup()` + `App.update()` +
+  `App.render()`; `main.js` creates the p5 instance and delegates.
+- Provisional camera with `orbitControl()`; `AnimalRenderer` draws `Fox.obj`
+  with Phong lighting and falls back safely if model/shader are `null`.
+- Runtime shaders in `public/assets/shaders/` and models in
+  `public/assets/models/`; `pixelDensity(1)` for the texture.
+- Code license: MIT; external assets keep their own (`CC-BY` for `Fox.obj`).
 
 ## 9. Decisions still open
 
-- Test runner (Vitest, Node test, or other): Farid chooses; no test dependency
-  is imposed in `package.json` yet.
-- Final model: OBJ with UV vs. a fox composed of primitives (Nicolas decides
-  based on availability and license; see `ASSET_SOURCES.md`).
 - Final range and list of palettes and presets, after visual validation.
-- Whether the shaders move to `assets/shaders/` or stay in `src/model/`.
 - Final camera/controls strategy (may replace `orbitControl`).
 - Whether an intermediate `develop` branch is adopted or integration goes
   directly to `main`.

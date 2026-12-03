@@ -25,7 +25,7 @@ Each member works on their branch and opens a Pull Request toward `develop` or
 |---|---|
 | Angel | `src/main.js`, `src/app.js`, `src/config.js`, `src/core/State.js`, README and integration documentation |
 | Farid | `src/core/ReactionDiffusion.js`, solver tests |
-| Nicolas | `src/model/*`, `assets/models/*`, model license record |
+| Nicolas | `src/model/*`, `public/assets/models/*`, `public/assets/shaders/*`, model license record |
 | Ariadna | `src/texture/*`, `src/ui/*`, `src/styles.css` |
 
 Shared files (`INTERFACES.md`, `package.json`, `index.html`) are changed in a

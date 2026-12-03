@@ -16,7 +16,10 @@ import { ReactionDiffusion } from './core/ReactionDiffusion.js';
 import { TextureGenerator } from './texture/TextureGenerator.js';
 import { AnimalRenderer } from './model/AnimalRenderer.js';
 import { ControlPanel } from './ui/ControlPanel.js';
-import { DEFAULT_LIGHTING } from './config.js';
+import { DEFAULT_LIGHTING, MODEL_PATH } from './config.js';
+
+const PHONG_VERT_PATH = 'assets/shaders/phong.vert';
+const PHONG_FRAG_PATH = 'assets/shaders/phong.frag';
 
 export class App {
   /**
@@ -30,6 +33,30 @@ export class App {
     this.texture = null;
     this.renderer = null;
     this.ui = null;
+    this.foxModel = null;
+    this.phongShader = null;
+  }
+
+  preload() {
+    const p = this.p;
+
+    this.foxModel = p.loadModel(MODEL_PATH, {
+      normalize: false,
+      failureCallback: (err) => {
+        console.error(`Failed to load model "${MODEL_PATH}":`, err);
+        this.foxModel = null;
+      },
+    });
+
+    this.phongShader = p.loadShader(
+      PHONG_VERT_PATH,
+      PHONG_FRAG_PATH,
+      undefined,
+      (err) => {
+        console.error('Failed to load Phong shader:', err);
+        this.phongShader = null;
+      },
+    );
   }
 
   /** Creates the WEBGL canvas and mounts the modules. Called from p.setup(). */
@@ -52,8 +79,7 @@ export class App {
 
     this.texture = new TextureGenerator(p, width, height, this.state.texture.palette);
 
-    // In Milestone 0 the renderer does not yet receive an OBJ or shader (placeholders).
-    this.renderer = new AnimalRenderer(p, null, null);
+    this.renderer = new AnimalRenderer(p, this.foxModel, this.phongShader);
     this.renderer.setLighting(DEFAULT_LIGHTING);
 
     this.ui = new ControlPanel({
