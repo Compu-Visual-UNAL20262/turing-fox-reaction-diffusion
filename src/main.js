@@ -10,6 +10,8 @@
  * docs/ARCHITECTURE.md.
  */
 
+import '@fontsource-variable/inter';
+import '@fontsource-variable/space-grotesk';
 import p5 from 'p5';
 import { App } from './app.js';
 
@@ -34,8 +36,8 @@ const sketch = (p) => {
     app.onResize();
   };
 
-  p.keyPressed = () => {
-    app.handleKey(p.key);
+  p.keyPressed = (event) => {
+    app.handleKey(p.key, event);
   };
 };
 

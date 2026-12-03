@@ -98,6 +98,7 @@ export class AnimalRenderer {
       p.pop();
 
       p.resetShader();
+      this._drawContactShadow(p);
       return;
     }
 
@@ -124,6 +125,32 @@ export class AnimalRenderer {
     } else {
       p.sphere(150);
     }
+    p.pop();
+    if (hasModel) {
+      this._drawContactShadow(p);
+    }
+  }
+
+  /** Draws a soft elliptical contact shadow beneath the fox's paws. */
+  _drawContactShadow(p) {
+    if (typeof p.fill !== 'function' || typeof p.ellipse !== 'function') return;
+    const t = this.transform;
+    const scale = typeof t.scale === 'number' ? t.scale : 1;
+    const floorY = (t.centerY || 0) * scale + 3;
+
+    p.push();
+    if (typeof p.noLights === 'function') p.noLights();
+    p.noStroke();
+    p.translate(0, floorY, 0);
+    if (t.rotY) p.rotateY(t.rotY);
+    p.rotateX(Math.PI / 2);
+
+    p.fill(4, 6, 10, 48);
+    p.ellipse(0, 0, 2.8 * scale, 7.2 * scale);
+    // Offset slightly toward the viewer along local +Z (world -Y) to avoid Z-fighting.
+    p.translate(0, 0, 0.8);
+    p.fill(4, 6, 10, 82);
+    p.ellipse(0, 0, 1.9 * scale, 5.6 * scale);
     p.pop();
   }
 }

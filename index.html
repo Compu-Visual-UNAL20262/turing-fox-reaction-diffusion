@@ -7,14 +7,32 @@
     <link rel="stylesheet" href="./src/styles.css" />
   </head>
   <body>
-    <!-- WEBGL canvas container. main.js mounts the p5 instance here. -->
-    <main id="app"></main>
+    <h1 class="sr-only">Reaction-Diffusion 3D Fox</h1>
 
-    <!-- UI container. Ariadna mounts the ControlPanel here. -->
+    <!-- p5 automatically shows #p5_loading during preload() and hides it on setup(). -->
+    <div id="p5_loading" class="loading-screen" role="status" aria-live="polite">
+      <div class="loading-screen__spinner" aria-hidden="true"></div>
+      <span class="loading-screen__text">Loading 3D Fox &amp; Shader…</span>
+    </div>
+
+    <!-- WEBGL canvas container. main.js mounts the p5 instance here. -->
+    <main id="app" aria-label="Interactive 3D Fox Viewport"></main>
+
+    <!-- UI container. ControlPanel mounts here. -->
     <aside id="controls"></aside>
 
+    <!-- Ephemeral camera/shortcut hint dismissed on first canvas interaction. -->
+    <div id="interaction-hint" class="interaction-hint" aria-hidden="true">
+      Drag to orbit · Scroll to zoom · Space to pause · C for UV grid
+    </div>
+
     <!-- Non-intrusive status notice (asset load failures, etc.). -->
-    <div id="status" role="status" aria-live="polite" hidden></div>
+    <div id="status" role="status" aria-live="polite" hidden>
+      <span id="status-message"></span>
+      <button id="status-close" class="status__close" type="button" aria-label="Dismiss notice">
+        ×
+      </button>
+    </div>
 
     <!-- Entry point. The rest of the logic lives in ES modules. -->
     <script type="module" src="./src/main.js"></script>

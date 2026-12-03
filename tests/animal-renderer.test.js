@@ -72,6 +72,8 @@ describe('AnimalRenderer & Fox/Phong assets', () => {
     assert.match(fragSrc, /uSpecularStrength/);
     assert.match(fragSrc, /ambient\s*\+\s*diffuse\s*\+\s*specular/);
     assert.match(fragSrc, /diff\s*>\s*0\.0/);
+    assert.match(fragSrc, /fresnel/);
+    assert.match(fragSrc, /hemiFill/);
   });
 
   it('pushes lighting uniforms, texture, and transform when drawing the fox', () => {

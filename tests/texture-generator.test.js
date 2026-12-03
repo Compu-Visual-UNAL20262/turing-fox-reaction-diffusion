@@ -46,28 +46,36 @@ describe('TextureGenerator', () => {
     assert.notDeepEqual(Array.from(image.pixels), firstPixels);
   });
 
-  it('colors the same B field differently with all four palettes', () => {
+  it('colors the same B field differently with all five palettes', () => {
     const p = createMockP5(4, 1);
-    const texture = new TextureGenerator(p, 4, 1, 'frog');
-    const field = new Float32Array([0, 0.25, 0.75, 1]);
+    const texture = new TextureGenerator(p, 4, 1, 'fox');
+    const field = new Float32Array([0, 0.12, 0.3, 0.45]);
     const colors = {};
 
-    for (const name of ['frog', 'ocean', 'lava', 'mono']) {
+    for (const name of ['fox', 'frog', 'ocean', 'lava', 'mono']) {
       texture.setPalette(name);
       texture.updateFromField(field);
       colors[name] = Array.from(texture.getImage().pixels);
     }
 
-    assert.equal(new Set(Object.values(colors).map((pixels) => pixels.join(','))).size, 4);
+    assert.equal(new Set(Object.values(colors).map((pixels) => pixels.join(','))).size, 5);
+  });
+
+  it('maps the active Gray-Scott peak (~0.45) to the top highlight stop', () => {
+    const texture = new TextureGenerator(createMockP5(2, 1), 2, 1, 'fox');
+    texture.updateFromField(new Float32Array([0.45, 1.0]));
+    const px = texture.getImage().pixels;
+    assert.deepEqual(Array.from(px.slice(0, 3)), Array.from(px.slice(4, 7)));
+    assert.ok(px[0] > 230 && px[1] > 210, 'top highlight stop should be bright cream');
   });
 
   it('does not alter solver fields or parameters when palette changes', () => {
     const solver = new ReactionDiffusion(8, 8);
-    const texture = new TextureGenerator(createMockP5(8, 8), 8, 8, 'frog');
+    const texture = new TextureGenerator(createMockP5(8, 8), 8, 8, 'fox');
     const initialParams = { ...solver.params };
     const initialB = Array.from(solver.getB());
 
-    for (const name of ['ocean', 'lava', 'mono', 'frog']) {
+    for (const name of ['fox', 'ocean', 'lava', 'mono', 'frog']) {
       texture.setPalette(name);
       texture.updateFromField(solver.getB());
     }
@@ -83,6 +91,6 @@ describe('TextureGenerator', () => {
 
     texture.updateFromField(new Float32Array([0, 1]));
     assert.deepEqual(Array.from(image.pixels), before);
-    assert.equal(texture.palette, 'frog');
+    assert.equal(texture.palette, 'fox');
   });
 });

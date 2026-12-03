@@ -16,7 +16,7 @@ import { ReactionDiffusion } from './core/ReactionDiffusion.js';
 import { TextureGenerator } from './texture/TextureGenerator.js';
 import { AnimalRenderer } from './model/AnimalRenderer.js';
 import { ControlPanel } from './ui/ControlPanel.js';
-import { DEFAULT_LIGHTING, MODEL_PATH } from './config.js';
+import { DEFAULT_CONFIG, DEFAULT_LIGHTING, MODEL_PATH } from './config.js';
 
 const PHONG_VERT_PATH = 'assets/shaders/phong.vert';
 const PHONG_FRAG_PATH = 'assets/shaders/phong.frag';
@@ -24,10 +24,14 @@ const PHONG_FRAG_PATH = 'assets/shaders/phong.frag';
 export class App {
   /**
    * @param {object} p p5 instance (instance mode).
+   * @param {object} [options] Optional runtime overrides (e.g. prewarmSteps).
    */
-  constructor(p) {
+  constructor(p, options = {}) {
     this.p = p;
     this.state = new State();
+    this.prewarmSteps = Number.isFinite(options.prewarmSteps)
+      ? Math.max(0, Math.floor(options.prewarmSteps))
+      : DEFAULT_CONFIG.simulation.prewarmSteps;
 
     this.simulation = null;
     this.texture = null;
@@ -79,9 +83,26 @@ export class App {
   setup() {
     const p = this.p;
 
-    p.createCanvas(p.windowWidth, p.windowHeight, p.WEBGL);
+    const canvas = p.createCanvas(p.windowWidth, p.windowHeight, p.WEBGL);
+    if (canvas && canvas.elt && typeof canvas.elt.setAttribute === 'function') {
+      canvas.elt.setAttribute('role', 'img');
+      canvas.elt.setAttribute(
+        'aria-label',
+        'Interactive 3D low-poly fox with a live Gray-Scott reaction-diffusion texture',
+      );
+    }
     // The RD texture does not depend on screen density (performance decision).
     p.pixelDensity(1);
+
+    // Respect OS-level reduced motion preference: pre-warm so the fox shows a
+    // crisp pattern on load, then start paused until the user presses Resume.
+    if (
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      this.state.setPaused(true);
+    }
 
     const { width, height } = this.state.simulation;
 
@@ -92,6 +113,7 @@ export class App {
       kill: this.state.simulation.kill,
       dt: this.state.simulation.dt,
     });
+    this._prewarmSimulation(this.prewarmSteps);
 
     this.texture = new TextureGenerator(p, width, height, this.state.texture.palette);
 
@@ -114,6 +136,7 @@ export class App {
 
     // Surface any preload failure that happened before setup ran.
     this._showNotice();
+    this._setupDomHelpers();
   }
 
   /** Translates UI actions into state changes. */
@@ -121,11 +144,13 @@ export class App {
     const sim = this.simulation;
     switch (action.type) {
       case 'preset':
-        this.state.setPreset(action.name);
-        sim.setParameters({
-          feed: this.state.simulation.feed,
-          kill: this.state.simulation.kill,
-        });
+        if (this.state.setPreset(action.name)) {
+          sim.setParameters({
+            feed: this.state.simulation.feed,
+            kill: this.state.simulation.kill,
+          });
+          this.reset();
+        }
         break;
       case 'palette':
         this.state.setPalette(action.name);
@@ -150,10 +175,11 @@ export class App {
   handleSimulationAction(name) {
     switch (name) {
       case 'reset':
-        this.simulation.reset({ seedMode: 'default' });
+        this.reset();
         break;
       case 'randomize':
         this.simulation.randomize();
+        this._prewarmSimulation(Math.round(this.prewarmSteps * 0.7));
         break;
       case 'pause':
         this.state.setPaused(true);
@@ -184,14 +210,55 @@ export class App {
   /** Draws the WEBGL scene. Called from p.draw(). */
   render() {
     const p = this.p;
-    p.background(18);
-    p.orbitControl(); // interactive camera (rotate: drag, zoom: scroll/pinch)
+    if (typeof p.clear === 'function') {
+      // Transparent canvas lets the CSS radial studio backdrop show through.
+      p.clear();
+    } else {
+      p.background(14, 18, 24);
+    }
+    p.orbitControl(1, 1, 0.8); // interactive camera (rotate: drag, zoom: scroll/pinch)
+    this._clampCameraZoom();
     this.renderer.draw();
+  }
+
+  /** Prevents zooming inside the fox or losing it in the far plane. */
+  _clampCameraZoom() {
+    const cam = this.p && this.p._renderer && this.p._renderer._curCamera;
+    if (!cam || typeof cam.camera !== 'function') return;
+    const dx = cam.eyeX - cam.centerX;
+    const dy = cam.eyeY - cam.centerY;
+    const dz = cam.eyeZ - cam.centerZ;
+    const dist = Math.hypot(dx, dy, dz);
+    const minDist = 360;
+    const maxDist = 1600;
+    if (dist > 0 && (dist < minDist || dist > maxDist)) {
+      const clamped = Math.min(maxDist, Math.max(minDist, dist));
+      const ratio = clamped / dist;
+      cam.camera(
+        cam.centerX + dx * ratio,
+        cam.centerY + dy * ratio,
+        cam.centerZ + dz * ratio,
+        cam.centerX,
+        cam.centerY,
+        cam.centerZ,
+        cam.upX,
+        cam.upY,
+        cam.upZ,
+      );
+    }
   }
 
   /** Full simulation reset (exposed for the UI / integration). */
   reset() {
     this.simulation.reset({ seedMode: 'default' });
+    this._prewarmSimulation(this.prewarmSteps);
+  }
+
+  /** Advances the solver synchronously so initial/reset frames show live patterns. */
+  _prewarmSimulation(steps) {
+    if (this.simulation && steps > 0) {
+      this.simulation.step(steps);
+    }
   }
 
   /** Keeps the canvas fitted to the window size. */
@@ -200,12 +267,29 @@ export class App {
   }
 
   /**
-   * Keyboard hook (wired from main.js). 'C' toggles the UV checkerboard
-   * diagnostic without disturbing the running simulation.
+   * Keyboard hook (wired from main.js). Ignores shortcuts while typing or
+   * adjusting form controls.
    */
-  handleKey(key) {
+  handleKey(key, event) {
+    const active = typeof document !== 'undefined' ? document.activeElement : null;
+    const tag = active && active.tagName ? active.tagName.toUpperCase() : '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (key === ' ' && tag === 'BUTTON') return;
+
     if (key === 'c' || key === 'C') {
       this.uvDiagnostic = !this.uvDiagnostic;
+    } else if (key === ' ') {
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      this.handleAction({
+        type: 'simulation',
+        action: this.state.simulation.paused ? 'resume' : 'pause',
+      });
+    } else if (key === 'r' || key === 'R') {
+      this.handleAction({ type: 'simulation', action: 'reset' });
+    } else if (key === 'h' || key === 'H') {
+      if (this.ui && typeof this.ui.toggleCollapsed === 'function') {
+        this.ui.toggleCollapsed();
+      }
     }
   }
 
@@ -235,6 +319,36 @@ export class App {
   }
 
   /**
+   * Wires status dismiss button and ephemeral interaction hint dismissal.
+   */
+  _setupDomHelpers() {
+    if (typeof document === 'undefined') return;
+
+    const statusEl = document.querySelector('#status');
+    const closeBtn = document.querySelector('#status-close');
+    if (statusEl && closeBtn && typeof closeBtn.addEventListener === 'function') {
+      closeBtn.addEventListener('click', () => {
+        statusEl.hidden = true;
+      });
+    }
+
+    const hintEl = document.querySelector('#interaction-hint');
+    if (!hintEl) return;
+    const hideHint = () => {
+      hintEl.classList.add('is-hidden');
+    };
+    const appEl = document.querySelector('#app');
+    if (appEl && typeof appEl.addEventListener === 'function') {
+      for (const evt of ['pointerdown', 'wheel', 'touchstart']) {
+        appEl.addEventListener(evt, hideHint, { passive: true });
+      }
+    }
+    if (typeof setTimeout === 'function') {
+      setTimeout(hideHint, 9000);
+    }
+  }
+
+  /**
    * Shows a non-intrusive notice in #status (if present) when the model or the
    * shader failed to load. The app keeps running via AnimalRenderer's fallback.
    */
@@ -242,15 +356,16 @@ export class App {
     if (typeof document === 'undefined') return;
     const el = document.querySelector('#status');
     if (!el) return;
+    const msgEl = (typeof el.querySelector === 'function' && el.querySelector('#status-message')) || el;
     const messages = [];
     if (this.modelFailed) messages.push('3D model failed to load — using fallback shape.');
     if (this.shaderFailed) messages.push('Phong shader failed to load — using basic lighting.');
     if (messages.length === 0) {
-      el.textContent = '';
+      msgEl.textContent = '';
       el.hidden = true;
       return;
     }
-    el.textContent = messages.join(' ');
+    msgEl.textContent = messages.join(' ');
     el.hidden = false;
   }
 }

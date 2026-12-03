@@ -17,9 +17,10 @@ export const DEFAULT_CONFIG = {
     kill: 0.062,
     dt: 1.0,
     stepsPerFrame: 5,
+    prewarmSteps: 500,
     boundary: 'wrap'
   },
-  palette: 'frog',
+  palette: 'fox',
   paused: false
 };
 ```
@@ -27,11 +28,9 @@ export const DEFAULT_CONFIG = {
 The `coral` and `mitosis` presets may change `feed` and `kill`. Palettes only
 change the colors, not the chemistry.
 
-> Note: `'frog'` is the name of the default (green) color palette, a code
-> identifier shared across config, UI and texture. It does not refer to the 3D
-> model, which is the fox (`Fox.obj`). The team may optionally rename the
-> palette to `'green'` as a coordinated refactor across `config.js`, this file
-> and the UI.
+> Note: `'fox'` is the default palette (warm amber/rust fur to cream markings)
+> so the 3D fox has high visual contrast against the dark studio backdrop out
+> of the box. `'frog'`, `'ocean'`, `'lava'`, and `'mono'` remain available.
 
 ## 2. Farid's contract: `ReactionDiffusion`
 
@@ -67,7 +66,7 @@ const fieldB = rd.getB();
 ## 3. Ariadna's contract: `TextureGenerator`
 
 ```js
-const textureGen = new TextureGenerator(p, width, height, 'frog');
+const textureGen = new TextureGenerator(p, width, height, 'fox');
 textureGen.setPalette('ocean');
 textureGen.updateFromField(fieldB);
 const image = textureGen.getImage(); // p5.Image
@@ -76,7 +75,7 @@ const image = textureGen.getImage(); // p5.Image
 **Mandatory conditions:**
 - The input has length `width * height` and uses the same `y * width + x` order.
 - `updateFromField()` updates the already-created image.
-- Initial available palettes: `frog`, `ocean`, `lava`, `mono`.
+- Available palettes: `fox`, `frog`, `ocean`, `lava`, `mono`.
 - The texture represents the B field, not a fixed image.
 - The palette does not alter the field value or the Gray–Scott parameters.
 
@@ -86,10 +85,10 @@ const image = textureGen.getImage(); // p5.Image
 const animal = new AnimalRenderer(p, foxModel, phongShader);
 animal.setTexture(image);
 animal.setLighting({
-  lightDirection: [0.4, -0.7, -0.5],
-  ambientColor: [0.3, 0.3, 0.3],
-  lightColor: [1.0, 1.0, 1.0],
-  specularColor: [1.0, 1.0, 1.0],
+  lightDirection: [-0.35, 0.70, -0.60],
+  ambientColor: [0.40, 0.40, 0.40],
+  lightColor: [1.0, 0.98, 0.95],
+  specularColor: [1.0, 0.98, 0.94],
   shininess: 32,
   specularStrength: 0.45
 });
@@ -134,7 +133,7 @@ Supported actions:
 
 ```js
 { type: 'preset', name: 'default' | 'coral' | 'mitosis' }
-{ type: 'palette', name: 'frog' | 'ocean' | 'lava' | 'mono' }
+{ type: 'palette', name: 'fox' | 'frog' | 'ocean' | 'lava' | 'mono' }
 { type: 'parameter', key: 'feed' | 'kill', value: Number }
 { type: 'speed', value: Number }
 { type: 'simulation', action: 'reset' | 'randomize' | 'pause' | 'resume' }
@@ -147,10 +146,10 @@ Supported actions:
 - Speed changes `stepsPerFrame`, not `dt`.
 - Choosing a preset updates both the solver and the visible values.
 - Slider `min`/`max`/`step` come from `PARAM_RANGES` in `src/config.js`. The
-  `feed` and `kill` sliders use `step: 0.0001` so the 4-decimal presets
-  (`coral feed 0.0545`, `mitosis feed 0.0367` / `kill 0.0649`) are exactly
-  representable and the thumb does not snap away from a preset value; `speed`
-  uses `step: 1` (integer steps per frame).
+  `feed` and `kill` sliders use `step: 0.0001` so the 4-decimal `mitosis`
+  preset (`feed 0.0367` / `kill 0.0649`) is exactly representable and the thumb
+  does not snap away from a preset value; `speed` uses `step: 1` (integer
+  steps per frame).
 - `update(state)` is defensive: a `null`/partial snapshot leaves the untouched
   controls unchanged and never renders `NaN`. The active preset (when `feed`/
   `kill` match a preset) is highlighted via an `is-active` class and

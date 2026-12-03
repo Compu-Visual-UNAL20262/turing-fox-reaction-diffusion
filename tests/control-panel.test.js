@@ -53,17 +53,12 @@ describe('ControlPanel — Section B (UI)', () => {
     assert.deepEqual(actions.at(-1), { type: 'speed', value: 8 });
   });
 
-  it('emits a canonical palette action from the selector', () => {
+  it('emits a canonical palette action from the palette swatch chips', () => {
     const { ui, actions } = mountPanel();
-    const select = ui.paletteControl.select;
-    select.value = 'ocean';
-    select.dispatch('change');
+    assert.deepEqual(Array.from(ui.paletteButtons.keys()), PALETTES);
+
+    ui.paletteButtons.get('ocean').dispatch('click');
     assert.deepEqual(actions.at(-1), { type: 'palette', name: 'ocean' });
-    // The selector offers exactly the configured palettes.
-    assert.deepEqual(
-      select.children.map((o) => o.value),
-      PALETTES,
-    );
   });
 
   it('emits canonical preset actions for every preset', () => {
@@ -118,19 +113,40 @@ describe('ControlPanel — Section B (UI)', () => {
     assert.equal(ui.feedControl.output.textContent, '0.0545');
     assert.equal(ui.killControl.output.textContent, '0.0649');
     assert.equal(ui.speedControl.output.textContent, '8');
-    assert.equal(ui.paletteControl.select.value, 'lava');
+    assert.equal(ui.paletteButtons.get('lava').getAttribute('aria-pressed'), 'true');
+    assert.equal(ui.paletteButtons.get('ocean').getAttribute('aria-pressed'), 'false');
     assert.equal(ui.pauseButton.textContent, 'Pause');
+    assert.equal(ui.pauseButton.getAttribute('aria-pressed'), null);
 
     ui.update({ feed: 0.0545, kill: 0.0649, speed: 8, palette: 'lava', paused: true });
     assert.equal(ui.pauseButton.textContent, 'Resume');
+    assert.equal(ui.pauseButton.getAttribute('aria-label'), 'Resume simulation (Space)');
+    assert.equal(ui.root.getAttribute('data-palette'), 'lava');
   });
 
-  it('highlights the active preset via is-active and aria-pressed', () => {
+  it('highlights the active preset via is-active and aria-pressed and shows Custom when unmatched', () => {
     const { ui } = mountPanel();
     ui.update({ feed: PRESETS.mitosis.feed, kill: PRESETS.mitosis.kill, speed: 5, palette: 'frog', paused: false });
     assert.ok(ui.presetButtons.get('mitosis').classList.contains('is-active'));
     assert.equal(ui.presetButtons.get('mitosis').getAttribute('aria-pressed'), 'true');
     assert.equal(ui.presetButtons.get('coral').getAttribute('aria-pressed'), 'false');
+    assert.equal(ui.customBadge.hidden, true);
+
+    ui.update({ feed: 0.0512, kill: 0.0615, speed: 5, palette: 'frog', paused: false });
+    assert.equal(ui.presetButtons.get('mitosis').getAttribute('aria-pressed'), 'false');
+    assert.equal(ui.customBadge.hidden, false);
+  });
+
+  it('toggles collapsed state cleanly', () => {
+    const { ui } = mountPanel();
+    assert.equal(ui.collapsed, false);
+    assert.equal(ui.collapseButton.getAttribute('aria-expanded'), 'true');
+
+    ui.toggleCollapsed();
+    assert.equal(ui.collapsed, true);
+    assert.equal(ui.body.hidden, true);
+    assert.equal(ui.collapseButton.getAttribute('aria-expanded'), 'false');
+    assert.ok(ui.root.classList.contains('is-collapsed'));
   });
 
   it('update(state) is defensive against null and partial snapshots', () => {
@@ -142,7 +158,7 @@ describe('ControlPanel — Section B (UI)', () => {
     assert.doesNotThrow(() => ui.update({}));
     // A partial snapshot updates only what it carries; no "NaN" is written.
     ui.update({ palette: 'ocean' });
-    assert.equal(ui.paletteControl.select.value, 'ocean');
+    assert.equal(ui.paletteButtons.get('ocean').getAttribute('aria-pressed'), 'true');
     assert.equal(ui.feedControl.output.textContent, before);
     assert.ok(!ui.feedControl.output.textContent.includes('NaN'));
   });

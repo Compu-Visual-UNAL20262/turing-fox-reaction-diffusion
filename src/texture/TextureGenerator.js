@@ -12,40 +12,13 @@
  *   const image = textureGen.getImage(); // p5.Image (same instance reused)
  */
 
-/**
- * Palette color stops (module-level constants, allocated once). Each palette is
- * four RGB stops from background to highlight. Names match PALETTES in
- * src/config.js (frog=green, ocean=blue, lava=purple/magenta-orange, mono).
- */
-const PALETTE_STOPS = {
-  frog: [
-    [18, 24, 20], // background
-    [35, 95, 55], // figure
-    [74, 190, 92], // shine
-    [210, 245, 160],
-  ],
-  ocean: [
-    [8, 14, 38],
-    [18, 64, 130],
-    [24, 145, 190],
-    [180, 235, 245],
-  ],
-  lava: [
-    [20, 8, 35],
-    [115, 20, 150],
-    [235, 70, 120],
-    [255, 190, 70],
-  ],
-  mono: [
-    [12, 12, 12],
-    [92, 92, 92],
-    [180, 180, 180],
-    [248, 248, 248],
-  ],
-};
+import { PALETTE_STOPS } from '../config.js';
 
-const DEFAULT_PALETTE = 'frog';
+const DEFAULT_PALETTE = 'fox';
 const LUT_SIZE = 256; // one RGB entry per quantized B level.
+// Gray-Scott B peaks around ~0.40-0.45; normalizing to this ceiling lets the
+// reaction-diffusion patterns traverse the full 4-stop palette range.
+const B_DISPLAY_MAX = 0.45;
 
 /**
  * Precomputes a flat Uint8Array lookup table (LUT_SIZE * 3) for a palette so
@@ -109,8 +82,9 @@ export class TextureGenerator {
     const pixels = img.pixels;
     for (let i = 0; i < fieldB.length; i++) {
       const raw = fieldB[i];
-      // Clamp to [0, 1]; non-finite values map to 0.
-      const v = Number.isFinite(raw) ? (raw < 0 ? 0 : raw > 1 ? 1 : raw) : 0;
+      // Normalize B against B_DISPLAY_MAX and clamp to [0, 1]; non-finite values map to 0.
+      const scaled = Number.isFinite(raw) ? raw / B_DISPLAY_MAX : 0;
+      const v = scaled < 0 ? 0 : scaled > 1 ? 1 : scaled;
       const lutIndex = ((v * (LUT_SIZE - 1) + 0.5) | 0) * 3;
       const p = i * 4;
       pixels[p] = lut[lutIndex];

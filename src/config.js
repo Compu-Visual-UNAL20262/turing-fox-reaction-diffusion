@@ -17,24 +17,69 @@ export const DEFAULT_CONFIG = {
     kill: 0.062,
     dt: 1.0,
     stepsPerFrame: 5,
+    prewarmSteps: 500,
     boundary: 'wrap',
   },
-  palette: 'frog',
+  palette: 'fox',
   paused: false,
 };
 
 /**
  * Gray-Scott chemistry presets (feed/kill only).
- * Reference values from Karl Sims; must be validated visually.
+ * Tuned so each preset produces a distinct Turing pattern family.
  */
 export const PRESETS = {
   default: { feed: 0.055, kill: 0.062 },
-  coral: { feed: 0.0545, kill: 0.062 },
+  coral: { feed: 0.039, kill: 0.058 },
   mitosis: { feed: 0.0367, kill: 0.0649 },
 };
 
-/** Initial available palettes (affect color only, not the chemistry). */
-export const PALETTES = ['frog', 'ocean', 'lava', 'mono'];
+/** Short human-readable descriptions for each preset shown in the UI. */
+export const PRESET_DESCRIPTIONS = {
+  default: 'Organic spots & rings',
+  coral: 'Dense branching coral maze',
+  mitosis: 'Dividing cell-like spots',
+};
+
+/** Available palettes (affect color only, not the chemistry). */
+export const PALETTES = ['fox', 'frog', 'ocean', 'lava', 'mono'];
+
+/**
+ * Shared four-stop sRGB palette definitions from base coat (B = 0) to pattern
+ * highlight (B >= B_DISPLAY_MAX). Used by TextureGenerator and UI swatches.
+ */
+export const PALETTE_STOPS = {
+  fox: [
+    [176, 82, 32],
+    [226, 122, 46],
+    [248, 176, 82],
+    [255, 236, 198],
+  ],
+  frog: [
+    [46, 118, 74],
+    [74, 168, 96],
+    [126, 212, 116],
+    [218, 248, 176],
+  ],
+  ocean: [
+    [42, 112, 184],
+    [56, 162, 218],
+    [112, 208, 238],
+    [212, 244, 252],
+  ],
+  lava: [
+    [150, 56, 186],
+    [216, 74, 150],
+    [252, 122, 104],
+    [255, 210, 104],
+  ],
+  mono: [
+    [108, 108, 108],
+    [158, 158, 158],
+    [212, 212, 212],
+    [250, 250, 250],
+  ],
+};
 
 /**
  * UI control ranges (see docs/INTERFACES.md and the plan).
@@ -51,12 +96,14 @@ export const PARAM_RANGES = {
 
 /**
  * Default lighting parameters that App passes to the renderer (Nicolas).
+ * In p5.js WEBGL view space, -Y points upward on screen and +Z points toward
+ * the viewer, so +0.70 Y illuminates the fox from above.
  */
 export const DEFAULT_LIGHTING = {
-  lightDirection: [0.4, -0.7, -0.5],
-  ambientColor: [0.3, 0.3, 0.3],
-  lightColor: [1.0, 1.0, 1.0],
-  specularColor: [1.0, 1.0, 1.0],
+  lightDirection: [-0.35, 0.70, -0.60],
+  ambientColor: [0.40, 0.40, 0.40],
+  lightColor: [1.0, 0.98, 0.95],
+  specularColor: [1.0, 0.98, 0.94],
   shininess: 32,
   specularStrength: 0.45,
 };
@@ -66,7 +113,7 @@ export const MODEL_PATH = 'assets/models/Fox.obj';
 
 /** Default scale, centering, and orientation applied to Fox.obj in WEBGL view. */
 export const DEFAULT_TRANSFORM = {
-  scale: 50,
+  scale: 80,
   centerY: 1.92,
   rotX: Math.PI,
   rotY: (Math.PI * 4) / 5,

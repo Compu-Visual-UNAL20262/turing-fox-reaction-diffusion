@@ -24,6 +24,7 @@ function createMockP5(options = {}) {
     pixelDensity(v) { calls.push(['pixelDensity', v]); },
     resizeCanvas(w, h) { calls.push(['resizeCanvas', w, h]); },
     background(v) { calls.push(['background', v]); },
+    clear() { calls.push(['clear']); },
     orbitControl() { calls.push(['orbitControl']); },
     createImage(w, h) {
       return {
@@ -160,14 +161,26 @@ describe('App — Section D (integration, mocked p5 + DOM)', () => {
     assert.ok(p.calls.some(([n]) => n === 'createCanvas'));
   });
 
-  it('runs the update/render frame cycle without errors', () => {
+  it('runs the update/render frame cycle without errors and clears for CSS backdrop', () => {
     const p = createMockP5();
     const app = bootApp(p);
     assert.doesNotThrow(() => {
       app.update();
       app.render();
     });
+    assert.ok(p.calls.some(([n]) => n === 'clear'));
     assert.ok(p.calls.some(([n]) => n === 'orbitControl'));
+  });
+
+  it('pre-warms the simulation in setup so initial frames already show evolved patterns', () => {
+    const p = createMockP5();
+    const app = bootApp(p);
+    const b = app.simulation.getB();
+    let intermediate = 0;
+    for (let i = 0; i < b.length; i++) {
+      if (b[i] > 0.05 && b[i] < 0.9) intermediate++;
+    }
+    assert.ok(intermediate > 500, `expected evolved wavefront cells, got ${intermediate}`);
   });
 
   it('handleAction updates state and keeps the UI in sync', () => {
@@ -177,6 +190,12 @@ describe('App — Section D (integration, mocked p5 + DOM)', () => {
     app.handleAction({ type: 'preset', name: 'coral' });
     assert.equal(app.state.simulation.feed, PRESETS.coral.feed);
     assert.equal(app.simulation.params.feed, PRESETS.coral.feed);
+
+    // Switching presets restarts the simulation with the new preset parameters.
+    const afterCoral = Array.from(app.simulation.getB());
+    app.handleAction({ type: 'preset', name: 'mitosis' });
+    assert.equal(app.state.simulation.feed, PRESETS.mitosis.feed);
+    assert.notDeepEqual(Array.from(app.simulation.getB()), afterCoral);
 
     app.handleAction({ type: 'palette', name: 'ocean' });
     assert.equal(app.state.texture.palette, 'ocean');
@@ -224,7 +243,7 @@ describe('App — Section D (integration, mocked p5 + DOM)', () => {
     assert.deepEqual(p.calls.at(-1), ['resizeCanvas', 1024, 768]);
   });
 
-  it('handleKey toggles the UV checkerboard diagnostic', () => {
+  it('handleKey toggles UV diagnostic, Space pauses, H collapses panel, and respects input focus', () => {
     const p = createMockP5();
     const app = bootApp(p);
     assert.equal(app.uvDiagnostic, false);
@@ -233,6 +252,20 @@ describe('App — Section D (integration, mocked p5 + DOM)', () => {
     assert.doesNotThrow(() => app.update()); // builds + uses checker image
     app.handleKey('C');
     assert.equal(app.uvDiagnostic, false);
+
+    assert.equal(app.state.simulation.paused, false);
+    app.handleKey(' ');
+    assert.equal(app.state.simulation.paused, true);
+    app.handleKey(' ');
+    assert.equal(app.state.simulation.paused, false);
+
+    assert.equal(app.ui.collapsed, false);
+    app.handleKey('h');
+    assert.equal(app.ui.collapsed, true);
+
+    doc.activeElement = new MockElement('input');
+    app.handleKey(' ');
+    assert.equal(app.state.simulation.paused, false, 'shortcuts must be ignored while focused on input');
   });
 
   it('recovers safely when loadModel fails (fallback + visible notice)', () => {
@@ -278,5 +311,40 @@ describe('App — Section D (integration, mocked p5 + DOM)', () => {
       app.update();
       app.render();
     });
+  });
+
+  it('starts paused when prefers-reduced-motion is active and clamps camera zoom safely', () => {
+    const prevWindow = globalThis.window;
+    globalThis.window = {
+      matchMedia: (q) => ({ matches: q === '(prefers-reduced-motion: reduce)' }),
+    };
+    try {
+      const p = createMockP5();
+      let lastCamArgs = null;
+      p._renderer = {
+        _curCamera: {
+          eyeX: 0,
+          eyeY: 0,
+          eyeZ: 100, // closer than minDist 360
+          centerX: 0,
+          centerY: 0,
+          centerZ: 0,
+          upX: 0,
+          upY: 1,
+          upZ: 0,
+          camera(...args) {
+            lastCamArgs = args;
+          },
+        },
+      };
+      const app = bootApp(p);
+      assert.equal(app.state.simulation.paused, true);
+      app.render();
+      assert.ok(lastCamArgs, 'camera zoom clamp should adjust out-of-range camera distance');
+      assert.equal(Math.round(lastCamArgs[2]), 360);
+    } finally {
+      if (prevWindow === undefined) delete globalThis.window;
+      else globalThis.window = prevWindow;
+    }
   });
 });

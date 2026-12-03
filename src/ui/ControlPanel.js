@@ -1,30 +1,69 @@
 /**
  * Control panel. Owner: Ariadna.
  *
- * Renders sliders (feed/kill/speed), the palette selector, preset buttons and
- * the simulation action buttons. It emits canonical actions through onAction
- * (see docs/INTERFACES.md section 5); it never touches the solver, the texture
- * or the shader directly.
+ * Renders collapsible controls: sliders (feed/kill/speed), visual palette
+ * swatches, preset buttons with active/custom status, and simulation actions.
+ * Emits canonical actions through onAction (see docs/INTERFACES.md section 5);
+ * it never touches the solver, the texture, or the shader directly.
  *
  * Public contract:
  *   new ControlPanel({ parent, initialState, onAction })
  *   ui.update(state) // flat snapshot: { feed, kill, speed, palette, paused }
+ *   ui.toggleCollapsed(force?)
  */
 
-import { PALETTES, PARAM_RANGES, PRESETS } from '../config.js';
+import {
+  DEFAULT_CONFIG,
+  PALETTES,
+  PALETTE_STOPS,
+  PARAM_RANGES,
+  PRESETS,
+  PRESET_DESCRIPTIONS,
+} from '../config.js';
 
 /** Pointer/scroll events that would otherwise reach window and start p5 orbitControl(). */
 const CAMERA_BLOCKING_EVENTS = ['mousedown', 'pointerdown', 'touchstart', 'wheel'];
+
+const SLIDER_META = {
+  feed: {
+    label: 'Growth',
+    sub: 'feed',
+    ariaLabel: 'Growth (feed rate)',
+    tooltip: 'Feed rate (F): adds chemical A. Higher values favor denser growth.',
+  },
+  kill: {
+    label: 'Decay',
+    sub: 'kill',
+    ariaLabel: 'Decay (kill rate)',
+    tooltip: 'Kill rate (k): removes chemical B. Balances stripe width vs. breakup.',
+  },
+  speed: {
+    label: 'Speed',
+    sub: '',
+    ariaLabel: 'Simulation speed',
+    tooltip: 'Simulation steps per frame (does not alter integration dt).',
+  },
+};
+
+function paletteGradient(name) {
+  const stops = PALETTE_STOPS[name];
+  if (!stops || stops.length === 0) return '';
+  const step = 100 / Math.max(1, stops.length - 1);
+  const parts = stops.map(([r, g, b], idx) => `rgb(${r}, ${g}, ${b}) ${Math.round(idx * step)}%`);
+  return `linear-gradient(135deg, ${parts.join(', ')})`;
+}
 
 export class ControlPanel {
   constructor({ parent, initialState, onAction }) {
     this.parent = parent;
     this.onAction = onAction || (() => {});
+    this.collapsed = false;
 
     this.root = document.createElement('div');
     this.root.className = 'control-panel';
     this.root.setAttribute('role', 'group');
     this.root.setAttribute('aria-label', 'Reaction-Diffusion controls');
+    this.root.setAttribute('data-palette', DEFAULT_CONFIG.palette);
 
     // Keep pointer/scroll interactions on the panel from propagating to window,
     // where p5 would interpret them as orbitControl() camera drags/zooms.
@@ -32,17 +71,18 @@ export class ControlPanel {
       this.root.addEventListener(type, (event) => event.stopPropagation());
     }
 
-    const title = document.createElement('h2');
-    title.className = 'control-panel__title';
-    title.textContent = 'Reaction-Diffusion';
-    this.root.appendChild(title);
+    this._createHeader();
 
-    this.feedControl = this._createSlider('Feed', 'feed', PARAM_RANGES.feed);
-    this.killControl = this._createSlider('Kill', 'kill', PARAM_RANGES.kill);
-    this.speedControl = this._createSlider('Speed', 'speed', PARAM_RANGES.speed);
+    this.body = document.createElement('div');
+    this.body.className = 'control-panel__body';
+    this.body.setAttribute('id', 'control-panel-body');
+    this.root.appendChild(this.body);
 
-    this.paletteControl = this._createSelect('Palette', 'palette', PALETTES);
+    this.feedControl = this._createSlider('feed', PARAM_RANGES.feed);
+    this.killControl = this._createSlider('kill', PARAM_RANGES.kill);
+    this.speedControl = this._createSlider('speed', PARAM_RANGES.speed);
 
+    this.paletteButtons = this._createPaletteSwatches(PALETTES);
     this.presetButtons = this._createPresetButtons();
     this._createActionButtons();
 
@@ -50,6 +90,16 @@ export class ControlPanel {
 
     this._lastState = null;
     if (initialState) this.update(initialState);
+  }
+
+  /** Collapses or expands the panel body while keeping the header accessible. */
+  toggleCollapsed(force) {
+    this.collapsed = force === undefined ? !this.collapsed : Boolean(force);
+    this.root.classList.toggle('is-collapsed', this.collapsed);
+    this.body.hidden = this.collapsed;
+    this.collapseButton.setAttribute('aria-expanded', String(!this.collapsed));
+    this.collapseButton.textContent = this.collapsed ? 'Show' : 'Hide';
+    return this.collapsed;
   }
 
   /**
@@ -72,53 +122,111 @@ export class ControlPanel {
       this.speedControl.slider.value = state.speed;
       this.speedControl.output.textContent = String(state.speed);
     }
-    if (typeof state.palette === 'string') {
-      this.paletteControl.select.value = state.palette;
+    if (typeof state.palette === 'string' && state.palette) {
+      this.root.setAttribute('data-palette', state.palette);
+      this._highlightActivePalette(state.palette);
     }
     this.pauseButton.textContent = state.paused ? 'Resume' : 'Pause';
-    this.pauseButton.setAttribute('aria-pressed', String(Boolean(state.paused)));
+    this.pauseButton.setAttribute(
+      'aria-label',
+      state.paused ? 'Resume simulation (Space)' : 'Pause simulation (Space)',
+    );
 
     this._highlightActivePreset(state);
   }
 
+  _highlightActivePalette(activeName) {
+    for (const [name, button] of this.paletteButtons) {
+      const active = name === activeName;
+      button.classList.toggle('is-active', active);
+      button.setAttribute('aria-pressed', String(active));
+    }
+  }
+
   /**
    * Marks the preset button whose feed/kill match the current state (within the
-   * slider step tolerance) as active via the is-active class and aria-pressed.
+   * slider step tolerance) as active, or shows the Custom indicator otherwise.
    */
   _highlightActivePreset(state) {
     const feed = Number(state.feed);
     const kill = Number(state.kill);
     const feedTol = (PARAM_RANGES.feed.step || 0.0001) / 2;
     const killTol = (PARAM_RANGES.kill.step || 0.0001) / 2;
+    let matchedName = null;
+
     for (const [name, button] of this.presetButtons) {
       const preset = PRESETS[name];
       const active =
         preset &&
         Math.abs(feed - preset.feed) <= feedTol &&
         Math.abs(kill - preset.kill) <= killTol;
+      if (active) matchedName = name;
       button.classList.toggle('is-active', Boolean(active));
       button.setAttribute('aria-pressed', String(Boolean(active)));
     }
+
+    const hasParams = Number.isFinite(feed) && Number.isFinite(kill);
+    if (matchedName) {
+      this.customBadge.hidden = true;
+      this.presetNote.textContent = PRESET_DESCRIPTIONS[matchedName] || '';
+    } else if (hasParams) {
+      this.customBadge.hidden = false;
+      this.presetNote.textContent = 'Manual feed & kill parameters';
+    }
   }
 
-  _createSlider(labelText, key, range) {
+  _createHeader() {
+    const header = document.createElement('div');
+    header.className = 'control-panel__header';
+
+    const title = document.createElement('h2');
+    title.className = 'control-panel__title';
+    title.textContent = 'Reaction-Diffusion';
+
+    this.collapseButton = document.createElement('button');
+    this.collapseButton.type = 'button';
+    this.collapseButton.className = 'control-panel__toggle';
+    this.collapseButton.textContent = 'Hide';
+    this.collapseButton.setAttribute('aria-expanded', 'true');
+    this.collapseButton.setAttribute('aria-controls', 'control-panel-body');
+    this.collapseButton.setAttribute('title', 'Collapse or expand panel (H)');
+    this.collapseButton.addEventListener('click', () => {
+      this.toggleCollapsed();
+    });
+
+    header.append(title, this.collapseButton);
+    this.root.appendChild(header);
+  }
+
+  _createSlider(key, range) {
+    const meta = SLIDER_META[key];
     const group = document.createElement('label');
     group.className = 'control-panel__control';
+    group.setAttribute('title', meta.tooltip);
 
     const header = document.createElement('span');
     header.className = 'control-panel__label';
-    header.textContent = labelText;
+
+    const titleWrap = document.createElement('span');
+    titleWrap.className = 'control-panel__label-text';
+    titleWrap.textContent = meta.label;
+    if (meta.sub) {
+      const sub = document.createElement('span');
+      sub.className = 'control-panel__sub';
+      sub.textContent = ` (${meta.sub})`;
+      titleWrap.appendChild(sub);
+    }
 
     const output = document.createElement('output');
     output.className = 'control-panel__value';
-    header.appendChild(output);
+    header.append(titleWrap, output);
 
     const slider = document.createElement('input');
     slider.type = 'range';
     slider.min = String(range.min);
     slider.max = String(range.max);
     slider.step = String(range.step);
-    slider.setAttribute('aria-label', labelText);
+    slider.setAttribute('aria-label', meta.ariaLabel);
 
     slider.addEventListener('input', () => {
       const value =
@@ -130,45 +238,76 @@ export class ControlPanel {
       );
     });
 
-    group.appendChild(header);
-    group.appendChild(slider);
-    this.root.appendChild(group);
+    group.append(header, slider);
+    this.body.appendChild(group);
     return { slider, output };
   }
 
-  _createSelect(labelText, key, options) {
-    const group = document.createElement('label');
-    group.className = 'control-panel__control';
+  _createPaletteSwatches(options) {
+    const group = document.createElement('div');
+    group.className = 'control-panel__palettes';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', 'Color palette');
 
-    const header = document.createElement('span');
-    header.className = 'control-panel__label';
-    header.textContent = labelText;
+    const label = document.createElement('span');
+    label.className = 'control-panel__label';
+    label.textContent = 'Palette';
+    group.appendChild(label);
 
-    const select = document.createElement('select');
-    select.setAttribute('aria-label', labelText);
+    const grid = document.createElement('div');
+    grid.className = 'control-panel__swatch-grid';
+    const map = new Map();
+
     for (const name of options) {
-      const option = document.createElement('option');
-      option.value = name;
-      option.textContent = name[0].toUpperCase() + name.slice(1);
-      select.appendChild(option);
-    }
-    select.addEventListener('change', () => {
-      this.onAction({ type: key, name: select.value });
-    });
+      const displayName = name[0].toUpperCase() + name.slice(1);
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'control-panel__swatch';
+      button.setAttribute('aria-pressed', 'false');
+      button.setAttribute('title', `${displayName} palette (visual color only)`);
 
-    group.appendChild(header);
-    group.appendChild(select);
-    this.root.appendChild(group);
-    return { select };
+      const chip = document.createElement('span');
+      chip.className = 'control-panel__swatch-chip';
+      chip.setAttribute('aria-hidden', 'true');
+      if (chip.style) {
+        chip.style.background = paletteGradient(name);
+      }
+
+      const text = document.createElement('span');
+      text.className = 'control-panel__swatch-name';
+      text.textContent = displayName;
+
+      button.append(chip, text);
+      button.addEventListener('click', () => {
+        this.onAction({ type: 'palette', name });
+      });
+
+      grid.appendChild(button);
+      map.set(name, button);
+    }
+
+    group.appendChild(grid);
+    this.body.appendChild(group);
+    return map;
   }
 
   _createPresetButtons() {
     const group = document.createElement('div');
     group.className = 'control-panel__presets';
+
+    const header = document.createElement('div');
+    header.className = 'control-panel__label';
+
     const label = document.createElement('span');
-    label.className = 'control-panel__label';
     label.textContent = 'Preset';
-    group.appendChild(label);
+
+    this.customBadge = document.createElement('span');
+    this.customBadge.className = 'control-panel__badge';
+    this.customBadge.textContent = 'Custom';
+    this.customBadge.hidden = true;
+
+    header.append(label, this.customBadge);
+    group.appendChild(header);
 
     const buttons = document.createElement('div');
     buttons.className = 'control-panel__button-row';
@@ -178,6 +317,9 @@ export class ControlPanel {
       button.type = 'button';
       button.textContent = name[0].toUpperCase() + name.slice(1);
       button.setAttribute('aria-pressed', 'false');
+      if (PRESET_DESCRIPTIONS[name]) {
+        button.setAttribute('title', PRESET_DESCRIPTIONS[name]);
+      }
       button.addEventListener('click', () => {
         this.onAction({ type: 'preset', name });
       });
@@ -185,7 +327,13 @@ export class ControlPanel {
       map.set(name, button);
     }
     group.appendChild(buttons);
-    this.root.appendChild(group);
+
+    this.presetNote = document.createElement('p');
+    this.presetNote.className = 'control-panel__preset-note';
+    this.presetNote.textContent = PRESET_DESCRIPTIONS.default || '';
+    group.appendChild(this.presetNote);
+
+    this.body.appendChild(group);
     return map;
   }
 
@@ -195,8 +343,10 @@ export class ControlPanel {
 
     this.pauseButton = document.createElement('button');
     this.pauseButton.type = 'button';
+    this.pauseButton.className = 'control-panel__btn--primary';
     this.pauseButton.textContent = 'Pause';
-    this.pauseButton.setAttribute('aria-pressed', 'false');
+    this.pauseButton.setAttribute('aria-label', 'Pause simulation (Space)');
+    this.pauseButton.setAttribute('title', 'Pause or resume simulation (Space)');
     this.pauseButton.addEventListener('click', () => {
       const paused = Boolean(this._lastState && this._lastState.paused);
       this.onAction({
@@ -207,19 +357,23 @@ export class ControlPanel {
 
     const resetButton = document.createElement('button');
     resetButton.type = 'button';
+    resetButton.className = 'control-panel__btn--secondary';
     resetButton.textContent = 'Reset';
+    resetButton.setAttribute('title', 'Restore initial seeds (R)');
     resetButton.addEventListener('click', () => {
       this.onAction({ type: 'simulation', action: 'reset' });
     });
 
     const randomizeButton = document.createElement('button');
     randomizeButton.type = 'button';
+    randomizeButton.className = 'control-panel__btn--secondary';
     randomizeButton.textContent = 'Randomize';
+    randomizeButton.setAttribute('title', 'Scatter random seed patches');
     randomizeButton.addEventListener('click', () => {
       this.onAction({ type: 'simulation', action: 'randomize' });
     });
 
     row.append(this.pauseButton, resetButton, randomizeButton);
-    this.root.appendChild(row);
+    this.body.appendChild(row);
   }
 }
