@@ -105,8 +105,8 @@ Ariadna prepares the renderer.
 
 **Responsibility:** show a fox mesh correctly textured and lit.
 
-**Main files:** `src/model/AnimalRenderer.js`, `src/model/phong.vert`,
-`src/model/phong.frag`, `assets/models/` and `docs/ASSET_SOURCES.md`.
+**Main files:** `src/model/AnimalRenderer.js`, `public/assets/shaders/phong.vert`,
+`public/assets/shaders/phong.frag`, `public/assets/models/` and `docs/ASSET_SOURCES.md`.
 
 **Tasks:**
 - Obtain a fox OBJ model with a compatible license, or create/adjust a custom

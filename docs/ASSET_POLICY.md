@@ -7,16 +7,17 @@ responsible for them.
 ## Single mandatory external asset
 
 ```text
-assets/models/Fox.obj   (+ .mtl only if the OBJ requires it)
+public/assets/models/Fox.obj   (+ .mtl only if the OBJ requires it)
 ```
 
 ...and only if the OBJ path is chosen. The permitted alternative is a fox built
 from code-defined primitives (no external asset).
 
-> Current state: `Fox.obj` is present and declares `mtllib Fox.mtl`. The
-> `Fox.mtl` material file is not in the repository yet; see
-> `docs/ASSET_SOURCES.md` and `assets/models/README.txt`. This must be resolved
-> before integrating the model.
+> Current state: `public/assets/models/Fox.obj` and `public/assets/models/Fox.mtl`
+> are present and served by Vite at `assets/models/Fox.obj`. Provenance and
+> `CC-BY` license are recorded in `docs/ASSET_SOURCES.md`. The unused static
+> `Fox_BaseColor.png` is omitted because the skin texture comes exclusively from
+> `TextureGenerator`.
 
 ## Forbidden
 

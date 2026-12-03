@@ -45,7 +45,6 @@ export const PARAM_RANGES = {
 
 /**
  * Default lighting parameters that App passes to the renderer (Nicolas).
- * Placeholder: the final renderer may adjust them.
  */
 export const DEFAULT_LIGHTING = {
   lightDirection: [0.4, -0.7, -0.5],
@@ -56,13 +55,14 @@ export const DEFAULT_LIGHTING = {
   specularStrength: 0.45,
 };
 
-/** Local model path (placed by Nicolas; never loaded from a remote URL). */
+/** Local model path served from public/assets/models/Fox.obj (never a remote URL). */
 export const MODEL_PATH = 'assets/models/Fox.obj';
 
+/** Default scale, centering, and orientation applied to Fox.obj in WEBGL view. */
 export const DEFAULT_TRANSFORM = {
-  scale: 50, 
+  scale: 50,
   centerY: 1.92,
   rotX: Math.PI,
-  rotY: Math.PI*4/5,
+  rotY: (Math.PI * 4) / 5,
   rotZ: 0,
 };

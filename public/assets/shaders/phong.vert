@@ -1,3 +1,6 @@
+// Phong vertex shader. Owner: Nicolas.
+// Transforms vertex positions and normals to view space and forwards UVs.
+
 precision highp float;
 
 attribute vec3 aPosition;

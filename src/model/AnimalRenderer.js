@@ -1,26 +1,34 @@
 /**
- * 3D fox renderer.
+ * 3D fox renderer. Owner: Nicolas.
+ *
  * Draws the textured and lit 3D fox using a local OBJ (with verified UVs) and
  * an explicit Phong shader (ambient + diffuse + specular). The dynamic texture
  * from the Gray-Scott field (Ariadna) is the base color; the lighting modulates
  * it without covering the pattern.
+ *
+ * Public contract (docs/INTERFACES.md, section 4):
+ *   new AnimalRenderer(p, foxModel, phongShader)
+ *   animal.setTexture(image)
+ *   animal.setLighting({ ... })
+ *   animal.draw()
  */
 
-import { DEFAULT_TRANSFORM } from "../config";
+import { DEFAULT_LIGHTING, DEFAULT_TRANSFORM } from '../config.js';
 
 export class AnimalRenderer {
   /**
-   * @param {object} p              p5 instance.
-   * @param {object|null} foxModel  p5.Geometry of the OBJ.
-   * @param {object|null} phongShader p5.Shader (Phong).
+   * @param {object} p               p5 instance.
+   * @param {object|null} foxModel   p5.Geometry of the OBJ (or null fallback).
+   * @param {object|null} phongShader p5.Shader Phong (or null fallback).
+   * @param {object} [transform]     Optional model transform overrides.
    */
-  constructor(p, foxModel = null, phongShader = null) {
+  constructor(p, foxModel = null, phongShader = null, transform = DEFAULT_TRANSFORM) {
     this.p = p;
     this.model = foxModel;
     this.shader = phongShader;
     this.texture = null;
     this.lighting = null;
-    this.transform = { ...DEFAULT_TRANSFORM };
+    this.transform = { ...DEFAULT_TRANSFORM, ...(transform || {}) };
   }
 
   /** Sets the base-color texture. */
@@ -35,12 +43,14 @@ export class AnimalRenderer {
 
   /**
    * Pushes the lighting/texture uniforms into the active Phong shader.
-   * p5 fills the matrix/attribute uniforms (uModelViewMatrix, uNormalMatrix,
+   * p5 fills matrix/attribute uniforms (uModelViewMatrix, uNormalMatrix,
    * aPosition, aNormal, aTexCoord) automatically when model() is drawn.
    */
   _applyShaderUniforms() {
     const s = this.shader;
-    const L = this.lighting;
+    if (!s) return;
+
+    const L = this.lighting ? { ...DEFAULT_LIGHTING, ...this.lighting } : DEFAULT_LIGHTING;
 
     if (L.lightDirection) s.setUniform('uLightDirection', L.lightDirection);
     if (L.ambientColor) s.setUniform('uPhongAmbientColor', L.ambientColor);
@@ -52,34 +62,68 @@ export class AnimalRenderer {
     }
   }
 
-  /**
-   * Draws the fox with the Phong shader and the dynamic texture.
-   */
-  draw() {
-    const p = this.p;
+  /** Centers, scales, and orients the OBJ for the p5 WEBGL coordinate space. */
+  _applyModelTransform(p) {
     const t = this.transform;
-
-    p.textureMode(p.NORMAL);
-
-    p.shader(this.shader);
-    this._applyShaderUniforms();
-    if (this.texture) {
-      this.shader.setUniform('uTexture', this.texture);
-    }
-
-    p.push();
-    // Center, scale and orient the OBJ for the WEBGL view.
-    p.scale(t.scale);
+    if (typeof t.scale === 'number') p.scale(t.scale);
     if (t.rotX) p.rotateX(t.rotX);
     if (t.rotY) p.rotateY(t.rotY);
     if (t.rotZ) p.rotateZ(t.rotZ);
-    p.translate(0, -t.centerY, 0);
+    if (t.centerY) p.translate(0, -t.centerY, 0);
+  }
 
-    p.noStroke();
-    p.model(this.model);
+  /**
+   * Draws the fox with the Phong shader and dynamic texture, or falls back
+   * safely when the model/shader is unavailable.
+   */
+  draw() {
+    const p = this.p;
+    const hasModel = Boolean(
+      this.model && (!Array.isArray(this.model.vertices) || this.model.vertices.length > 0),
+    );
 
+    if (this.shader && hasModel) {
+      if (typeof p.textureMode === 'function') p.textureMode(p.NORMAL);
+
+      p.shader(this.shader);
+      this._applyShaderUniforms();
+      if (this.texture) {
+        this.shader.setUniform('uTexture', this.texture);
+      }
+
+      p.push();
+      this._applyModelTransform(p);
+      p.noStroke();
+      p.model(this.model);
+      p.pop();
+
+      p.resetShader();
+      return;
+    }
+
+    // Safe fallback if the OBJ or custom shader has not loaded / failed to load.
+    p.ambientLight(45);
+    if (this.lighting && this.lighting.lightDirection) {
+      const [lx, ly, lz] = this.lighting.lightDirection;
+      p.directionalLight(255, 255, 255, lx, ly, lz);
+    } else {
+      p.directionalLight(255, 255, 255, 0.4, -0.7, -0.5);
+    }
+
+    p.push();
+    if (this.texture) {
+      p.texture(this.texture);
+      p.noStroke();
+    } else {
+      p.normalMaterial();
+    }
+
+    if (hasModel) {
+      this._applyModelTransform(p);
+      p.model(this.model);
+    } else {
+      p.sphere(150);
+    }
     p.pop();
-
-    if (this.shader && this.texture) p.resetShader();
   }
 }

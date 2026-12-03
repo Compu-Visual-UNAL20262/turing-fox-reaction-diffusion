@@ -15,10 +15,10 @@
 
 ```text
 src/model/AnimalRenderer.js
-src/model/phong.vert
-src/model/phong.frag
-assets/models/Fox.obj        (and auxiliary .mtl if the OBJ requires it)
-docs/ASSET_SOURCES.md         (model record)
+public/assets/shaders/phong.vert
+public/assets/shaders/phong.frag
+public/assets/models/Fox.obj   (and auxiliary .mtl if the OBJ requires it)
+docs/ASSET_SOURCES.md          (model record)
 ```
 
 You are the only team member who finds and validates an external asset.
@@ -36,7 +36,7 @@ const animal = new AnimalRenderer(p, foxModel, phongShader);
 animal.setTexture(image);        // p5.Image that comes from Ariadna
 animal.setLighting({
   lightDirection: [0.4, -0.7, -0.5],
-  ambientColor:   [0.18, 0.18, 0.18],
+  ambientColor:   [0.3, 0.3, 0.3],
   lightColor:     [1.0, 1.0, 1.0],
   specularColor:  [1.0, 1.0, 1.0],
   shininess: 32,
@@ -45,12 +45,13 @@ animal.setLighting({
 animal.draw();
 ```
 
-The current placeholder draws `sphere(150)`. You replace it with the fox
-without changing this signature.
+`AnimalRenderer` draws the fox mesh with the Phong shader and falls back safely
+when `foxModel` or `phongShader` is `null`.
 
 ## 3D model
 
-The project model is `assets/models/Fox.obj`. It must have:
+The project model is `public/assets/models/Fox.obj` (served by Vite at runtime
+as `assets/models/Fox.obj`). It must have:
 
 - valid geometry,
 - UV coordinates (`vt`) and faces that reference those UVs,
@@ -58,25 +59,17 @@ The project model is `assets/models/Fox.obj`. It must have:
 - a reasonable size, low/medium polygon count,
 - a license compatible with academic use.
 
-`Fox.obj` already provides UV (664 `vt`), normals (1988 `vn`) and faces in
-`v/vt/vn` form, so it meets the UV requirement. Two items are still open and
-block integration:
-
-1. **`Fox.mtl` is missing.** `Fox.obj` declares `mtllib Fox.mtl` (material
-   `Fox_Mat`), but that file is not in `assets/models/`. Either add the licensed
-   `Fox.mtl` or verify at runtime that p5 `loadModel()` works without it (the
-   skin color comes from the Gray-Scott texture, so the material may be
-   cosmetically unnecessary). Do not fabricate the file.
-2. **Source/license not recorded.** `docs/ASSET_SOURCES.md` is still blank. Fill
-   it with the real provenance and license before integration.
+`Fox.obj` provides UV (664 `vt`), normals (1988 `vn`) and faces in `v/vt/vn`
+form, and both `public/assets/models/Fox.mtl` and the `CC-BY` provenance record
+in `docs/ASSET_SOURCES.md` are now included.
 
 **Do not use a model without UV mapping.** If you cannot obtain one with a clear
 license and verifiable UVs, the permitted alternative is to build the fox from
 primitives (spheres/ellipsoids, boxes, cylinders) defining UV per shape; notify
 the team if you take this path.
 
-The model is loaded from a **local** path (`assets/models/Fox.obj`), never from
-a remote URL at runtime.
+The model is loaded from the **local** path (`assets/models/Fox.obj`, backed by
+`public/assets/models/Fox.obj`), never from a remote URL at runtime.
 
 ## Mandatory record in docs/ASSET_SOURCES.md
 
@@ -138,8 +131,10 @@ Requirements:
 - Texture and lighting are **independent** systems: never use a static texture
   to fake the specular.
 
-Initial skeleton in `src/model/phong.vert` and `src/model/phong.frag`; complete
-and verify it.
+Shaders live in `public/assets/shaders/phong.vert` and
+`public/assets/shaders/phong.frag` (served at `assets/shaders/...`) and use
+`uPhongAmbientColor` / `uPhongShininess` so `p5.js` does not overwrite them with
+its internal `fillShader` uniforms.
 
 ## Minimal tests (section C of docs/TEST_PLAN.md)
 

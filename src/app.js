@@ -40,16 +40,22 @@ export class App {
   preload() {
     const p = this.p;
 
-    this.foxModel = p.loadModel(
-      MODEL_PATH,
-      { normalize: false },
-      () => {},
-    );
+    this.foxModel = p.loadModel(MODEL_PATH, {
+      normalize: false,
+      failureCallback: (err) => {
+        console.error(`Failed to load model "${MODEL_PATH}":`, err);
+        this.foxModel = null;
+      },
+    });
 
     this.phongShader = p.loadShader(
       PHONG_VERT_PATH,
       PHONG_FRAG_PATH,
-      () => {},
+      undefined,
+      (err) => {
+        console.error('Failed to load Phong shader:', err);
+        this.phongShader = null;
+      },
     );
   }
 
