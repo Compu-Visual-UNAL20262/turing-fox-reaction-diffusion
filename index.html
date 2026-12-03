@@ -13,6 +13,9 @@
     <!-- UI container. Ariadna mounts the ControlPanel here. -->
     <aside id="controls"></aside>
 
+    <!-- Non-intrusive status notice (asset load failures, etc.). -->
+    <div id="status" role="status" aria-live="polite" hidden></div>
+
     <!-- Entry point. The rest of the logic lives in ES modules. -->
     <script type="module" src="./src/main.js"></script>
   </body>

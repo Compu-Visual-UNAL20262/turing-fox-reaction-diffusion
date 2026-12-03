@@ -33,6 +33,10 @@ const sketch = (p) => {
   p.windowResized = () => {
     app.onResize();
   };
+
+  p.keyPressed = () => {
+    app.handleKey(p.key);
+  };
 };
 
 // Mount the sketch inside the #app container.

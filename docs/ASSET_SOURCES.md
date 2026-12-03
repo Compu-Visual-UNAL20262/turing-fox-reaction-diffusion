@@ -11,7 +11,7 @@ Complete this record before integrating the model into the main branch.
 | Download page / original URL | https://poly.pizza/m/10u8FYPC5Br |
 | License | Creative Commons Attribution (CC-BY) |
 | Local file | `public/assets/models/Fox.obj` |
-| Auxiliary files (`.mtl`, textures) | `Fox.mtl` — present in `public/assets/models/` (skin texture comes exclusively from `TextureGenerator`, not an external image) |
+| Auxiliary files (`.mtl`, textures) | `Fox.mtl` — present in `public/assets/models/`. Its `map_Kd` reference to an external base-color image was removed and `Kd` set neutral, because the skin texture comes exclusively from `TextureGenerator`, not an external image. |
 | UV coordinates (`vt`) | Yes — verified (664 `vt` entries, faces use `v/vt/vn`) |
 | Normals (`vn`) | Yes — verified (1988 `vn` entries) |
 | Attribution required | Yes — credit "Fox by Poly by Google" (CC-BY) |

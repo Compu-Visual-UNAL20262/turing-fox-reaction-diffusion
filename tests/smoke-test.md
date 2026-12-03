@@ -1,8 +1,8 @@
-# Manual smoke test — Milestone 0
+# Manual smoke test — quick start check
 
-Quick check to confirm that the project base starts. It does not cover the
-final modules (solver, texture, fox, Phong); those arrive in later milestones
-(see docs/TEST_PLAN.md).
+Fast check that the project starts and the integrated pipeline runs. For the
+full per-module and integration checklists see `docs/TEST_PLAN.md` and
+`tests/integration-test.md`.
 
 ## Steps
 
@@ -12,16 +12,21 @@ final modules (solver, texture, fox, Phong); those arrive in later milestones
 
 ## Expected result
 
-- [ ] A full-screen WEBGL canvas opens, dark background.
-- [ ] A provisional 3D sphere is visible, textured with an animated grayscale
-      pattern (placeholder of the B field).
-- [ ] The sphere can be orbited with the mouse (`orbitControl`).
-- [ ] The top-left panel shows feed/kill/speed/palette/state.
-- [ ] The "Pause / Resume" button stops and resumes the pattern animation.
+- [ ] A full-screen WEBGL canvas opens with a dark background.
+- [ ] The **3D fox** is visible, textured with the evolving Gray–Scott pattern
+      (its skin changes over time with no interaction).
+- [ ] The model can be orbited with the mouse and zoomed with the wheel
+      (`orbitControl`).
+- [ ] The top-left panel shows Feed / Kill / Speed sliders, the Palette
+      selector, the Preset buttons and Pause / Reset / Randomize.
+- [ ] "Pause" freezes the pattern and "Resume" continues it.
 - [ ] The browser console shows no errors.
 - [ ] `npm run build` finishes without errors.
 
 ## Notes
 
-The pattern is NOT real Gray-Scott yet: it is a placeholder to verify the
-solver -> texture -> renderer flow. Farid replaces it in his branch.
+The skin texture is the real Gray–Scott `B` field produced by
+`ReactionDiffusion` → `TextureGenerator`; it is never a static image. If the
+OBJ or the Phong shader fails to load, `AnimalRenderer` falls back to a simple
+lit shape and a notice appears at the bottom-left, but the normal path shows
+the textured `Fox.obj`.
