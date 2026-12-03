@@ -16,8 +16,12 @@ import { App } from './app.js';
 const sketch = (p) => {
   let app;
 
-  p.setup = () => {
+  p.preload = () => {
     app = new App(p);
+    app.preload();
+  };
+
+  p.setup = () => {
     app.setup();
   };
 
