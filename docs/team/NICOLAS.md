@@ -35,10 +35,10 @@ feature/nicolas-fox-phong
 const animal = new AnimalRenderer(p, foxModel, phongShader);
 animal.setTexture(image);        // p5.Image that comes from Ariadna
 animal.setLighting({
-  lightDirection: [0.4, -0.7, -0.5],
-  ambientColor:   [0.3, 0.3, 0.3],
-  lightColor:     [1.0, 1.0, 1.0],
-  specularColor:  [1.0, 1.0, 1.0],
+  lightDirection: [-0.35, 0.70, -0.60],
+  ambientColor:   [0.40, 0.40, 0.40],
+  lightColor:     [1.0, 0.98, 0.95],
+  specularColor:  [1.0, 0.98, 0.94],
   shininess: 32,
   specularStrength: 0.45,
 });

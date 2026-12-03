@@ -12,14 +12,12 @@ full per-module and integration checklists see `docs/TEST_PLAN.md` and
 
 ## Expected result
 
-- [ ] A full-screen WEBGL canvas opens with a dark background.
-- [ ] The **3D fox** is visible, textured with the evolving Gray–Scott pattern
-      (its skin changes over time with no interaction).
-- [ ] The model can be orbited with the mouse and zoomed with the wheel
-      (`orbitControl`).
-- [ ] The top-left panel shows Feed / Kill / Speed sliders, the Palette
-      selector, the Preset buttons and Pause / Reset / Randomize.
-- [ ] "Pause" freezes the pattern and "Resume" continues it.
+- [ ] A full-screen WEBGL canvas opens with a dark radial studio backdrop.
+- [ ] The **3D fox** is visible, textured with the pre-warmed evolving Gray–Scott pattern in the default `fox` palette.
+- [ ] The model can be orbited with the mouse and zoomed with the wheel (`orbitControl`, clamped zoom).
+- [ ] The top-left panel (or bottom sheet on mobile) shows Growth (`feed`), Decay (`kill`), and Speed sliders, the 5 Palette swatches, the Preset buttons, and Pause / Reset / Randomize.
+- [ ] Switching a Preset (`default`, `coral`, `mitosis`) updates parameters and restarts the animation.
+- [ ] "Pause" freezes the pattern and "Resume" continues it (`Space` shortcut also works).
 - [ ] The browser console shows no errors.
 - [ ] `npm run build` finishes without errors.
 

@@ -89,7 +89,7 @@ grid = 256 × 256   stepsPerFrame = 5
 
 ```text
 default : feed 0.055  kill 0.062
-coral   : feed 0.0545 kill 0.062
+coral   : feed 0.039  kill 0.058   (tuned from Karl Sims' 0.0545/0.062 to stand apart from default)
 mitosis : feed 0.0367 kill 0.0649
 ```
 

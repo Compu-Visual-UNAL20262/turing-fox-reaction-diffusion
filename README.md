@@ -1,211 +1,122 @@
-# Reaction-Diffusion Fox — team of 4
+# Turing Fox — 3D Reaction-Diffusion in p5.js & WebGL
 
-Academic project in **p5.js + WEBGL**: a 3D fox whose skin uses a texture
-generated in real time by the Gray–Scott reaction-diffusion model and whose
-surface is lit by a Phong shader.
+Interactive **p5.js + WebGL** visualization of a low-poly 3D fox whose surface texture is generated in real time by a **Gray–Scott reaction-diffusion** solver and shaded with a custom **GLSL Phong** lighting pipeline.
 
-> **Current status:** Solver (`ReactionDiffusion`), dynamic texture/UI
-> (`TextureGenerator`, `ControlPanel`), and 3D fox + Phong shader
-> (`AnimalRenderer`, `Fox.obj`, `phong.vert`/`phong.frag`) are integrated on
-> `main`, with automated tests for all four modules plus end-to-end
-> `State`/`App` tests (`npm test` → 45/45). The remaining delivery evidence is
-> the in-browser WebGL validation (screenshots, 30 s FPS log); see
-> [`tests/integration-test.md`](tests/integration-test.md) for the exact manual
-> steps and [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md).
+## Key Features
 
-## Delivery objective
+- **Real-Time Gray–Scott Simulation:** Double-buffered 256×256 solver (`ReactionDiffusion`) using explicit Euler integration, Karl Sims' 3×3 Laplacian stencil, and periodic (`wrap`) boundaries.
+- **Dynamic Palette Texture:** Zero-allocation lookup-table mapping (`TextureGenerator`) converts the chemical `B` concentration field into a reusable `p5.Image` across five color palettes (`fox`, `frog`, `ocean`, `lava`, `mono`) without altering the underlying chemistry.
+- **Custom WebGL Phong Shader:** Explicit ambient, diffuse, and specular illumination (`phong.vert`, `phong.frag`) evaluated in linear color space with hemispherical sky/ground fill, Fresnel rim separation, sRGB gamma encoding, and a soft ground contact shadow.
+- **Responsive & Accessible Interface:** Collapsible control panel (desktop top-left card, mobile bottom sheet) with self-hosted `Space Grotesk` and `Inter` variable typography, visual palette swatches synced to the UI accent, `prefers-reduced-motion` support, and keyboard shortcuts.
 
-The scene must show a 3D fox with an organic texture that **evolves because the
-Gray–Scott simulation is running**. The user must be able to change presets,
-colors, parameters and speed from visible controls.
+## Getting Started
 
-## Team and owners
-
-| Member | Module | Main deliverable |
-|---|---|---|
-| **Angel** | Integration and architecture | Runnable application, module wiring, integration tests and final README |
-| **Farid** | Reaction-Diffusion core | Gray–Scott solver, parameters, seeds, numeric presets and tests |
-| **Nicolas** | 3D fox + UV + Phong | Validated fox OBJ, 3D renderer and explicit Phong shader |
-| **Ariadna** | Texture + interface | Conversion of B into a dynamic image, palettes and customization controls |
-
-The contracts between modules are defined in
-[`docs/INTERFACES.md`](docs/INTERFACES.md). No one changes a shared interface
-without notifying the team and updating that document.
-
-## Project start
-
-Requires Node.js (18+) and npm.
+Requires **Node.js 18+** and **npm**.
 
 ```bash
 npm install
 npm run dev
 ```
 
-`npm run dev` opens the application with Vite (default http://localhost:5173).
-To check the production build:
+Vite starts a local development server (typically `http://localhost:5173`).
+
+### Build & Test Commands
 
 ```bash
-npm run build
-npm run preview
+npm test      # Run automated unit & integration tests (49/49 via node --test)
+npm run build # Build production bundle into dist/
+npm run preview # Preview the production build locally
 ```
 
-Quick Milestone 0 check: see [`tests/smoke-test.md`](tests/smoke-test.md).
-
-To run the automated test suite (Node's built-in runner, no extra deps):
-
-```bash
-npm test
-```
-
-## Usage and interface
-
-When the app opens you see the 3D fox filling the canvas; its skin is the live
-Gray–Scott pattern. The control panel sits at the top-left.
+## Controls & Usage
 
 ### Camera
 
-- **Rotate / orbit:** drag with the left mouse button (or one finger on touch).
-- **Zoom:** mouse wheel, or pinch on touch.
-- The camera is driven by p5's `orbitControl()`. Interacting with the control
-  panel does not rotate or zoom the scene.
+- **Orbit:** Left-click and drag (or one-finger drag on touch devices).
+- **Zoom:** Mouse wheel or pinch gesture (clamped to keep the model framed).
+- Pointer and wheel interactions inside the control panel are isolated from `orbitControl()`.
 
-### Controls
+### Control Panel
 
-| Control | Effect |
+| Control | Function |
 |---|---|
-| **Feed** (slider) | Gray–Scott `feed` rate. Changes the family of patterns; higher values favor denser growth. Range `0.010–0.100`, step `0.0001`. |
-| **Kill** (slider) | Gray–Scott `kill` rate. Balances how fast `B` is removed. Range `0.045–0.070`, step `0.0001`. |
-| **Speed** (slider) | Simulation steps per frame (`stepsPerFrame`, 1–12). It changes how fast the pattern evolves, **not** the integration `dt`. |
-| **Palette** (selector) | Color mapping of the `B` field: `frog` (green, default), `ocean` (blue), `lava` (purple → magenta → orange), `mono` (grayscale). Palettes only change color, never the chemistry. |
-| **Preset** (buttons) | `default`, `coral`, `mitosis` — load tuned `feed`/`kill` pairs that produce visually different patterns. The active preset is highlighted. |
-| **Pause / Resume** (button) | Freezes the chemistry (the fox stays interactive); Resume continues from the current field. |
-| **Reset** (button) | Restores the initial seeded condition (`A = 1`, `B = 0` plus the seed patches). |
-| **Randomize** (button) | Scatters new random seed patches to start a different pattern. |
+| **Growth (`feed`)** | Adjusts the Gray–Scott feed rate `F` (`0.0100–0.1000`, step `0.0001`). Higher values promote denser pattern growth. |
+| **Decay (`kill`)** | Adjusts the Gray–Scott kill rate `k` (`0.0450–0.0700`, step `0.0001`). Balances pattern thickness against breakup. |
+| **Speed** | Controls simulation steps per frame (`stepsPerFrame`, `1–12`) without changing integration `dt`. |
+| **Palette** | Swatch selector (`Fox`, `Frog`, `Ocean`, `Lava`, `Mono`). Changes visual color mapping only; `Fox` is the default. |
+| **Preset** | `Default` (`0.0550 / 0.0620`), `Coral` (`0.0390 / 0.0580`), `Mitosis` (`0.0367 / 0.0649`). Selecting a preset updates parameters and restarts the pattern from initial seeds. Manual slider edits show a `Custom` badge. |
+| **Pause / Resume** | Freezes or resumes the reaction-diffusion chemistry while keeping 3D orbit controls active. |
+| **Reset** | Restores the default seeded state (`A = 1`, `B = 0` with seed patches) and pre-warms initial evolution. |
+| **Randomize** | Scatters new random seed patches across the UV grid. |
+| **Hide / Show** | Collapses or expands the control panel to inspect the 3D scene unobstructed. |
 
-### Diagnostics
+### Keyboard Shortcuts
 
-- Press **`C`** to toggle a code-generated **checkerboard** texture on the fox
-  for live UV verification. It is a diagnostic overlay only and never replaces
-  the dynamic skin texture.
-- If the model or the shader fail to load, the app keeps running with a safe
-  fallback and shows a short notice at the bottom-left.
+| Key | Action |
+|---|---|
+| `Space` | Pause or resume simulation |
+| `R` | Reset pattern to initial seeds |
+| `H` | Collapse or expand the control panel |
+| `C` | Toggle a code-generated checkerboard texture for live UV inspection |
 
-## Current code structure
+> Shortcuts are ignored while typing or adjusting focused form inputs.
+
+## Architecture
 
 ```text
 turing-fox-reaction-diffusion/
-├── index.html
-├── package.json
-├── LICENSE
-├── .gitignore
-├── docs/            # plan, architecture, interfaces, rubric, tests, assets, workflow
+├── index.html                        # Viewport mount, loader, accessible landmarks
+├── package.json                      # Vite, p5.js, self-hosted variable fonts
+├── public/assets/
+│   ├── models/                       # Fox.obj + Fox.mtl (local CC-BY mesh)
+│   └── shaders/                      # phong.vert + phong.frag (GLSL shaders)
 ├── src/
-│   ├── main.js      # Angel  - minimal entry point (creates the p5 instance)
-│   ├── app.js       # Angel  - coordinator (update / render / reset)
-│   ├── config.js    # Angel  - default config, presets, palettes, ranges
-│   ├── styles.css   # Ariadna
+│   ├── main.js                       # p5 instance entry point & font imports
+│   ├── app.js                        # Application lifecycle & module orchestration
+│   ├── config.js                     # Shared defaults, presets, palettes, lighting
+│   ├── styles.css                    # Design tokens, responsive panel & mobile sheet
 │   ├── core/
-│   │   ├── State.js             # Angel  - centralized global state
-│   │   └── ReactionDiffusion.js # Farid  - Gray-Scott solver
+│   │   ├── State.js                  # Centralized validated application state
+│   │   └── ReactionDiffusion.js      # Pure Gray-Scott numerical solver
 │   ├── texture/
-│   │   └── TextureGenerator.js  # Ariadna - dynamic p5.Image generator
+│   │   └── TextureGenerator.js       # Field-to-image LUT mapper
 │   ├── model/
-│   │   └── AnimalRenderer.js    # Nicolas - fox mesh + Phong shader wrapper
+│   │   └── AnimalRenderer.js         # WebGL mesh renderer + Phong uniform binding
 │   └── ui/
-│       └── ControlPanel.js      # Ariadna - controls panel
-├── public/
-│   └── assets/
-│       ├── models/  # Fox.obj + Fox.mtl (served at assets/models/)
-│       └── shaders/ # phong.vert + phong.frag (served at assets/shaders/)
-├── assets/          # documentation notes and optional test assets
-└── tests/
+│       └── ControlPanel.js           # Accessible DOM controls & palette swatches
+├── docs/                             # Architecture, contracts, rubric & test plans
+└── tests/                            # Automated unit/integration suites & checklists
 ```
 
-The deviations from the initial sketch (use of Vite, p5 instance mode, adding
-`State.js`) are justified in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md),
-section 0.
+### Data Flow
 
-## Team documents
+1. `ControlPanel` emits canonical UI actions to `App`.
+2. `App` validates updates through `State` and configures `ReactionDiffusion`.
+3. Every frame, `App` advances `ReactionDiffusion` (`step`), maps `getB()` via `TextureGenerator`, binds the resulting `p5.Image` in `AnimalRenderer`, and renders `Fox.obj` with `phong.vert`/`phong.frag`.
 
-- [`docs/PROJECT_PLAN.md`](docs/PROJECT_PLAN.md): scope, decisions and work split.
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): architecture and data flow.
-- [`docs/INTERFACES.md`](docs/INTERFACES.md): exact contracts between modules.
-- [`docs/RUBRIC.md`](docs/RUBRIC.md): shared 100-point rubric.
-- [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md): tests and acceptance criteria.
-- [`docs/ASSET_SOURCES.md`](docs/ASSET_SOURCES.md): mandatory record of the model and its license.
-- [`docs/ASSET_POLICY.md`](docs/ASSET_POLICY.md): which external assets are allowed and who is responsible.
-- [`docs/INTEGRATION_CONTRACT.md`](docs/INTEGRATION_CONTRACT.md): how data passes between modules.
-- [`docs/WORKFLOW.md`](docs/WORKFLOW.md): branches, commits, PRs and integration.
+## Verification
 
-### Individual guides
+- **Automated suite (`npm test`):** **49 / 49 passing** across `AnimalRenderer` (4), `State` & `App` integration (19), `ControlPanel` (11), `ReactionDiffusion` (9), and `TextureGenerator` (6).
+- **Production build (`npm run build`):** Verified clean Vite build emitting `dist/` with bundled assets, shaders, and Latin WOFF2 font subsets.
+- **WebGL manual checklist:** See [`tests/integration-test.md`](tests/integration-test.md) and [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md) for live browser validation steps (UV checkerboard inspection, Phong component isolation, 30 s FPS check).
 
-Each member has a document with exact instructions on what to do and what not
-to touch:
+## Team
 
-- [`docs/team/ANGEL.md`](docs/team/ANGEL.md) — architecture and integration.
-- [`docs/team/FARID.md`](docs/team/FARID.md) — Gray-Scott solver.
-- [`docs/team/NICOLAS.md`](docs/team/NICOLAS.md) — 3D model, UV and Phong.
-- [`docs/team/ARIADNA.md`](docs/team/ARIADNA.md) — texture, palettes and UI.
+| Member | Ownership |
+|---|---|
+| **Angel** | Architecture, global state (`State.js`), app orchestration (`App`), integration tests & documentation |
+| **Farid** | Gray–Scott numerical solver (`ReactionDiffusion.js`) & solver tests |
+| **Nicolas** | 3D fox asset & UV validation (`Fox.obj`), `AnimalRenderer.js` & GLSL Phong shaders |
+| **Ariadna** | Dynamic texture LUT (`TextureGenerator.js`), palettes, UI controls (`ControlPanel.js`) & styling |
 
-Integration tests: [`tests/integration-test.md`](tests/integration-test.md).
+## Licenses & Attribution
 
-## Workflow (Git)
+- **Source code:** [MIT License](LICENSE).
+- **3D Model:** *"Fox" (Low Poly)* by **Poly by Google**, licensed under **Creative Commons Attribution (CC-BY)** via [poly.pizza](https://poly.pizza/m/10u8FYPC5Br) (details in [`docs/ASSET_SOURCES.md`](docs/ASSET_SOURCES.md)).
+- **Typography:** Self-hosted **Inter Variable** and **Space Grotesk Variable** via `@fontsource-variable/*`, licensed under **SIL Open Font License 1.1 (OFL-1.1)**.
 
-- Main branch: `main`. Do not work directly on it.
-- One branch per member; integration via Pull Request.
-- Commit convention: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`
-  (with optional scope, e.g. `feat(core): ...`).
+## Technical References
 
-Working branches (see [`docs/WORKFLOW.md`](docs/WORKFLOW.md)):
-
-```text
-feature/angel-app-integration
-feature/farid-gray-scott
-feature/nicolas-fox-phong
-feature/ariadna-texture-ui
-```
-
-Do not create empty files to fake finished deliverables. Each real module
-replaces its placeholder when its owner has a first working version, without
-changing the public signature without updating `docs/INTERFACES.md`.
-
-## Milestones
-
-- **Milestone 0 — Project Foundation (completed):** runnable base, global state,
-  modules as placeholders with defined contracts.
-- **Milestone 1 — Isolated modules (completed):** solver, texture/UI and
-  fox/shader modules implemented and unit-tested.
-- **Milestone 2 & 3 — Integration & Customization (completed):** the Gray–Scott
-  `B` field drives dynamic palettes on the 3D fox with Phong lighting; presets,
-  palettes, `feed`/`kill`/speed sliders, pause/resume, reset and randomize all
-  update the real state. Covered by automated `State`/`App` tests
-  (`tests/app-state.test.js`) and UI tests (`tests/control-panel.test.js`).
-- **Milestone 4 — Delivery (automated checks done; visual evidence pending):**
-  `npm test` (45/45), `npm run build` and `vite preview` (all assets HTTP 200)
-  pass. Still pending in a WebGL browser: checkerboard UV check, Phong component
-  isolation, a 30 s FPS measurement (`>= 24 FPS`), screenshots and the demo
-  video. Exact steps are in [`tests/integration-test.md`](tests/integration-test.md).
-
-## Asset Attribution
-
-- 3D Model: **"Fox" (Low Poly)** by **Poly by Google**, licensed under
-  **Creative Commons Attribution (CC-BY)** via
-  https://poly.pizza/m/10u8FYPC5Br (details in [`docs/ASSET_SOURCES.md`](docs/ASSET_SOURCES.md)).
-
-## Expected result
-
-1. 3D fox visible, centered and with interactive rotation/orbit.
-2. Reaction-diffusion pattern visible on the skin and changing over time.
-3. Lighting with ambient, diffuse and specular components; highlights must
-   respond to the 3D shape.
-4. Controls for presets, palettes, `feed`, `kill`, speed, reset and randomize.
-5. An installation guide and a list of sources/licenses of the external
-   resources.
-
-## Technical references
-
-- Karl Sims, *Reaction-Diffusion Tutorial*: https://www.karlsims.com/rd.html
-- Reference video provided by the team: https://www.youtube.com/watch?v=alH3yc6tX98
-- p5.js `loadModel()`: https://p5js.org/reference/p5/loadModel/
-- p5.js `texture()`: https://p5js.org/reference/p5/texture/
-- p5.js `loadShader()`: https://p5js.org/reference/p5/loadShader/
+- Karl Sims — [*Reaction-Diffusion Tutorial*](https://www.karlsims.com/rd.html)
+- Reference demonstration — [YouTube](https://youtu.be/alH3yc6tX98)
+- p5.js Reference — [`loadModel()`](https://p5js.org/reference/p5/loadModel/), [`loadShader()`](https://p5js.org/reference/p5/loadShader/), [`createImage()`](https://p5js.org/reference/p5/createImage/)

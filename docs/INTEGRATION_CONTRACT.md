@@ -60,6 +60,7 @@ ControlPanel (Ariadna) --onAction--> App (Angel) --> State --> modules
 | Input | `Float32Array B` (same format and order as above) |
 | Output | `p5.Image` (same instance reused) |
 | Methods | `setPalette(name)`, `updateFromField(B)`, `getImage()` |
+| Palettes | `'fox'` (default), `'frog'`, `'ocean'`, `'lava'`, `'mono'` |
 | Does not do | simulation, 3D model |
 
 ### AnimalRenderer (Nicolas)
@@ -84,8 +85,8 @@ Actions (canonical form `{ type, ... }`):
 ```text
 { type: 'parameter', key: 'feed'|'kill', value }     // SET_FEED / SET_KILL
 { type: 'speed', value }                             // SET_SPEED
-{ type: 'palette', name }                            // SET_PALETTE
-{ type: 'preset', name: 'default'|'coral'|'mitosis' }// SET_PRESET
+{ type: 'palette', name: 'fox'|'frog'|'ocean'|'lava'|'mono' } // SET_PALETTE
+{ type: 'preset', name: 'default'|'coral'|'mitosis' }// SET_PRESET (applies feed/kill and resets/prewarms pattern)
 { type: 'simulation', action: 'reset' }              // RESET
 { type: 'simulation', action: 'randomize' }          // RANDOMIZE
 { type: 'simulation', action: 'pause'|'resume' }     // TOGGLE_PAUSE

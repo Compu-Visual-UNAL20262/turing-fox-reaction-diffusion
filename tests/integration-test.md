@@ -74,18 +74,17 @@ npm run build
 ### Automated checks (verified in CI-like environment, no WebGL browser)
 
 ```text
-Date:                    2025 (final integration pass, feature/angel-app-integration)
-Commit / PR:             feature/angel-app-integration → main (PR #5)
-npm test:                45 / 45 passing (node --test), 0 skipped
+Date:                    2026-12-03 (post-UX & visual polish pass on main)
+Commit / PR:             main (Fases 1-4 + preset reset)
+npm test:                49 / 49 passing (node --test), 0 skipped
   - ReactionDiffusion:   9 / 9
-  - TextureGenerator:    5 / 5
+  - TextureGenerator:    6 / 6
   - AnimalRenderer:      4 / 4
-  - ControlPanel (§B):   10 / 10
-  - State + App (§D):    17 / 17
+  - ControlPanel (§B):   11 / 11
+  - State + App (§D):    19 / 19
 npm run build:           passes; dist/ has index.html, hashed JS/CSS,
+                         bundled Inter/Space Grotesk WOFF2 fonts,
                          assets/models/Fox.{obj,mtl}, assets/shaders/phong.{vert,frag}
-                         (no README.txt or junk)
-vite preview:            /, JS, CSS, Fox.obj, Fox.mtl, phong.vert, phong.frag → HTTP 200
 ```
 
 > **Not run here:** the in-browser WebGL checks below (rendering, console,
@@ -111,9 +110,11 @@ Run `npm run dev` and open the printed URL in a WebGL-capable browser, then:
    `lightColor [0,0,0]` removes diffuse; `ambientColor [0,0,0]` deepens shadows;
    `shininess` 8 vs 64 changes highlight size; `specularStrength` changes
    highlight intensity. Confirm the texture stays readable with lighting on.
-6. **Controls:** exercise `Feed`, `Kill`, `Speed`, `Palette` (all four),
-   `Preset` (default/coral/mitosis give distinct patterns), `Pause`/`Resume`,
-   `Reset`, `Randomize`. Confirm each has an observable effect.
+6. **Controls:** exercise `Growth (feed)`, `Decay (kill)`, `Speed`, `Palette`
+   (all five: `fox`, `frog`, `ocean`, `lava`, `mono`), `Preset` (`default` /
+   `coral` / `mitosis` — confirm each restarts and produces a distinct pattern),
+   `Pause`/`Resume`, `Reset`, `Randomize`, panel `Hide`/`Show` (`H`), and `Space`
+   / `R` shortcuts. Confirm each has an observable effect.
 7. **FPS:** measure the frame rate for 30 s (DevTools performance / FPS meter);
    record it below. Target `>= 24 FPS`.
 8. **Evidence:** save a screenshot per preset, a 2-palette comparison, and a

@@ -122,4 +122,27 @@ describe('AnimalRenderer & Fox/Phong assets', () => {
     renderer2.draw();
     assert.ok(p2.calls.some(([name]) => name === 'sphere'));
   });
+
+  it('aligns the contact shadow with the fox model transform', () => {
+    const p = createMockP5();
+    p.noLights = () => p.calls.push(['noLights']);
+    p.fill = (...args) => p.calls.push(['fill', ...args]);
+    p.ellipse = (...args) => p.calls.push(['ellipse', ...args]);
+
+    const shader = createMockShader();
+    const model = { vertices: [{ x: 0, y: 1, z: 0 }] };
+    const renderer = new AnimalRenderer(p, model, shader);
+    renderer.draw();
+
+    const resetIdx = p.calls.findIndex(([name]) => name === 'resetShader');
+    const shadowCalls = p.calls.slice(resetIdx + 1);
+    assert.ok(
+      shadowCalls.some(([n, v]) => n === 'rotateX' && v === DEFAULT_TRANSFORM.rotX),
+      'shadow must include model rotX before rotY so heading matches the fox',
+    );
+    assert.ok(
+      shadowCalls.some(([n, v]) => n === 'rotateY' && v === DEFAULT_TRANSFORM.rotY),
+    );
+    assert.equal(shadowCalls.filter(([n]) => n === 'ellipse').length, 4);
+  });
 });

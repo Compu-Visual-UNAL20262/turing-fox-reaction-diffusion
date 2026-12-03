@@ -59,28 +59,22 @@ Rules:
 
 ### Palettes
 
-The contract in `INTERFACES.md` names them `frog`, `ocean`, `lava`, `mono`. In
-color terms this iteration asks for: **green, blue, purple** and a fourth.
-Agreed mapping (we keep the contract names so as not to break code):
+The contract in `INTERFACES.md` defines five palettes: `fox` (default), `frog`,
+`ocean`, `lava`, and `mono`:
 
 ```text
-frog  → green      (default palette)
-ocean → blue
+fox   → rust-orange to cream (default palette)
+frog  → emerald green
+ocean → deep to sky blue
 lava  → purple / magenta-orange
-mono  → monochrome (the fourth)
+mono  → monochrome grayscale
 ```
-
-The palette name `frog` is a color identifier, not a reference to the 3D model
-(which is the fox, `Fox.obj`). If the team prefers to rename to
-`green/blue/purple/mono`, change it in `config.js` (`PALETTES`), in
-`INTERFACES.md` and in the UI at the same time, and note it in the PR. Do not
-change only one.
 
 ### Minimal tests (section B of docs/TEST_PLAN.md)
 
 - An artificial B field (half 0, half 1) produces a distinguishable image.
 - `updateFromField()` changes the pixels of the SAME image.
-- The four palettes color the same B differently.
+- All five palettes (`fox`, `frog`, `ocean`, `lava`, `mono`) color the same B differently.
 - Changing the palette does not alter the solver.
 
 ---
@@ -101,14 +95,15 @@ ui.update(state);   // state = flat snapshot of the state
 ### Controls to implement
 
 ```text
-Feed      (slider)
-Kill      (slider)
-Speed     (slider → stepsPerFrame, NOT dt)
-Palette   (selector)
-Preset    (buttons)
-Pause     (button)
-Reset     (button)
-Randomize (button)
+Growth (feed)  (slider)
+Decay (kill)   (slider)
+Speed          (slider → stepsPerFrame, NOT dt)
+Palette        (swatch chips)
+Preset         (buttons + Custom badge)
+Pause / Resume (button)
+Reset          (button)
+Randomize      (button)
+Hide / Show    (panel collapse toggle)
 ```
 
 ### Actions you emit via onAction
@@ -143,7 +138,7 @@ speed : 1 .. 12         (default 5)
 
 ```text
 default : 0.055  / 0.062
-coral   : 0.0545 / 0.062
+coral   : 0.039  / 0.058
 mitosis : 0.0367 / 0.0649
 ```
 

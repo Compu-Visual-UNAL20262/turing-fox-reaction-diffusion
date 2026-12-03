@@ -57,7 +57,9 @@ The values and the initial stencil match the Karl Sims examples. The same
 reference gives example presets for mitosis (`feed=0.0367`, `kill=0.0649`) and
 coral (`feed=0.0545`, `kill=0.062`). Those presets must not be presented as
 patterns guaranteed at every resolution: they must be tested and tuned
-visually.
+visually. (In the integrated app, `coral` was tuned to `feed=0.039`, `kill=0.058`
+for clear visual separation from `default`, and `'fox'` was added as the default
+fifth palette.)
 
 ## 5. Responsibility split
 

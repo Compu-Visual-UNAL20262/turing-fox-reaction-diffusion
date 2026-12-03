@@ -1,36 +1,36 @@
 # Test plan and acceptance criteria
 
-## A. Solver tests — Farid
+## A. Solver tests — Farid (automated: 9/9 in `tests/reaction-diffusion.test.js`)
 
-- [ ] With the base initialization, A starts at 1 and B at 0 except the seeds.
-- [ ] The solver produces changes when several steps are run.
-- [ ] `getB()` returns a `Float32Array` of length `width * height` and order `y * width + x`.
-- [ ] No `NaN`, `Infinity` or values outside the documented range appear.
-- [ ] `reset()` restores the initial condition.
-- [ ] `randomize(seed)` produces repeatable results with the same seed.
-- [ ] Changing `feed` and `kill` modifies the pattern.
-- [ ] The default, coral and mitosis presets update the correct parameters.
+- [x] With the base initialization, A starts at 1 and B at 0 except the seeds.
+- [x] The solver produces changes when several steps are run.
+- [x] `getB()` returns a `Float32Array` of length `width * height` and order `y * width + x`.
+- [x] No `NaN`, `Infinity` or values outside the documented range appear.
+- [x] `reset()` restores the initial condition.
+- [x] `randomize(seed)` produces repeatable results with the same seed.
+- [x] Changing `feed` and `kill` modifies the pattern.
+- [x] The default, coral and mitosis presets update the correct parameters.
 
-## B. Texture and UI tests — Ariadna
+## B. Texture and UI tests — Ariadna (automated: 6/6 texture + 11/11 UI)
 
-- [ ] An artificial B field (half 0, half 1) produces a distinguishable image.
-- [ ] `updateFromField()` changes the pixels of the same image.
-- [ ] The four palettes produce different colorings for the same B.
-- [ ] Changing the palette does not modify the solver values.
-- [ ] The buttons emit actions with the names defined in `INTERFACES.md`.
-- [ ] The sliders respect their limits and show their values.
-- [ ] The speed control changes steps per frame and not `dt`.
-- [ ] Pause freezes the chemistry; resume continues from the current state.
+- [x] An artificial B field (half 0, half 1) produces a distinguishable image.
+- [x] `updateFromField()` changes the pixels of the same image.
+- [x] The five palettes (`fox`, `frog`, `ocean`, `lava`, `mono`) produce different colorings for the same B.
+- [x] Changing the palette does not modify the solver values.
+- [x] The buttons emit actions with the names defined in `INTERFACES.md`.
+- [x] The sliders respect their limits and show their values.
+- [x] The speed control changes steps per frame and not `dt`.
+- [x] Pause freezes the chemistry; resume continues from the current state.
 
-## C. Model and Phong tests — Nicolas
+## C. Model and Phong tests — Nicolas (automated: 4/4; WebGL checks pending)
 
-- [ ] The OBJ loads from a local path and does not depend on the internet at runtime.
-- [ ] The OBJ file contains UV data (`vt`) and the faces reference UV indices.
-- [ ] A checkerboard applied to the fox demonstrates that UV mapping works.
+- [x] The OBJ loads from a local path and does not depend on the internet at runtime.
+- [x] The OBJ file contains UV data (`vt`) and the faces reference UV indices.
+- [ ] A checkerboard applied to the fox demonstrates that UV mapping works (press `C`).
 - [ ] The image does not appear blank, unexpectedly stretched or fully inverted; fix `flipU`/`flipV` if required.
 - [ ] The fox has adequate orientation, scale and normals.
 - [ ] With diffuse light off the surface loses diffuse lighting; with ambient off the shadows deepen; varying `shininess` changes the highlight size.
-- [ ] The ambient, diffuse and specular terms are computed explicitly in the shader.
+- [x] The ambient, diffuse and specular terms are computed explicitly in the shader.
 - [ ] The texture remains visible with lighting enabled.
 
 ## D. Integrated tests — Angel + team

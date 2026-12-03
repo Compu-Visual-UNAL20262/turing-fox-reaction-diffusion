@@ -35,6 +35,15 @@ Complete this record before integrating the model into the main branch.
 5. Files of dubious provenance or models without a clear license are not
    uploaded.
 
+## Typography (self-hosted fonts)
+
+| Package | Typeface | License | Source |
+|---|---|---|---|
+| `@fontsource-variable/inter` | Inter Variable | SIL Open Font License 1.1 (`OFL-1.1`) | Bundled locally via npm / Vite |
+| `@fontsource-variable/space-grotesk` | Space Grotesk Variable | SIL Open Font License 1.1 (`OFL-1.1`) | Bundled locally via npm / Vite |
+
+Both font packages are bundled locally into `dist/assets/` at build time; no external font CDNs are requested at runtime.
+
 ## Technical sources
 
 - Karl Sims, *Reaction-Diffusion Tutorial*: https://www.karlsims.com/rd.html

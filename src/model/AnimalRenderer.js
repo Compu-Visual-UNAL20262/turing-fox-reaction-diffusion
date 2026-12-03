@@ -131,26 +131,32 @@ export class AnimalRenderer {
     }
   }
 
-  /** Draws a soft elliptical contact shadow beneath the fox's paws. */
+  /** Draws a soft elliptical contact shadow aligned with the fox's ground footprint. */
   _drawContactShadow(p) {
     if (typeof p.fill !== 'function' || typeof p.ellipse !== 'function') return;
-    const t = this.transform;
-    const scale = typeof t.scale === 'number' ? t.scale : 1;
-    const floorY = (t.centerY || 0) * scale + 3;
 
     p.push();
     if (typeof p.noLights === 'function') p.noLights();
     p.noStroke();
-    p.translate(0, floorY, 0);
-    if (t.rotY) p.rotateY(t.rotY);
+    // Reuse the model transform so the shadow matches the fox's exact heading & scale.
+    this._applyModelTransform(p);
+    // Fox.obj paws sit at y = 0 (+Y is up in model space), so -0.04 places the
+    // shadow just beneath the paws on the XZ floor plane.
+    p.translate(0, -0.04, 0);
     p.rotateX(Math.PI / 2);
 
-    p.fill(4, 6, 10, 48);
-    p.ellipse(0, 0, 2.8 * scale, 7.2 * scale);
-    // Offset slightly toward the viewer along local +Z (world -Y) to avoid Z-fighting.
-    p.translate(0, 0, 0.8);
-    p.fill(4, 6, 10, 82);
-    p.ellipse(0, 0, 1.9 * scale, 5.6 * scale);
+    const layers = [
+      [2.3, 6.9, 14],
+      [1.9, 5.9, 18],
+      [1.55, 4.9, 22],
+      [1.2, 3.9, 26],
+    ];
+    for (const [w, h, alpha] of layers) {
+      p.fill(4, 6, 10, alpha);
+      p.ellipse(0, 0, w, h);
+      // Step slightly upward toward the paws along local -Z to avoid Z-fighting.
+      p.translate(0, 0, -0.004);
+    }
     p.pop();
   }
 }
