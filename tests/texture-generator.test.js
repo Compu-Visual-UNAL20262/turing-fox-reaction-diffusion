@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { TextureGenerator } from '../src/texture/TextureGenerator.js';
+import { ReactionDiffusion } from '../src/core/ReactionDiffusion.js';
 
 function createMockP5(width, height) {
   return {
@@ -17,34 +18,62 @@ function createMockP5(width, height) {
 }
 
 describe('TextureGenerator', () => {
-  it('updates a reusable image from a row-major B field', () => {
-    const p = createMockP5(2, 2);
-    const texture = new TextureGenerator(p, 2, 2, 'frog');
+  it('creates a distinguishable image from a half-zero, half-one B field', () => {
+    const p = createMockP5(4, 2);
+    const texture = new TextureGenerator(p, 4, 2, 'frog');
+    texture.updateFromField(new Float32Array([
+      0, 0, 0, 0,
+      1, 1, 1, 1,
+    ]));
+
     const image = texture.getImage();
+    const topPixel = Array.from(image.pixels.slice(0, 3));
+    const bottomPixel = Array.from(image.pixels.slice(20, 23));
 
-    texture.updateFromField(new Float32Array([0, 0.5, 0.5, 1]));
-
-    assert.equal(texture.getImage(), image);
-    assert.equal(image.pixels[0 + 3], 255);
-    assert.notDeepEqual(
-      Array.from(image.pixels.slice(0, 4)),
-      Array.from(image.pixels.slice(12, 16))
-    );
+    assert.notDeepEqual(topPixel, bottomPixel);
   });
 
-  it('uses distinct colors for all palettes', () => {
-    const p = createMockP5(1, 1);
-    const texture = new TextureGenerator(p, 1, 1, 'frog');
-    const field = new Float32Array([0.75]);
+  it('changes the pixels of the SAME image through updateFromField()', () => {
+    const p = createMockP5(2, 2);
+    const texture = new TextureGenerator(p, 2, 2, 'mono');
+    const image = texture.getImage();
+
+    texture.updateFromField(new Float32Array([0, 0, 0, 0]));
+    const firstPixels = Array.from(image.pixels);
+    texture.updateFromField(new Float32Array([1, 1, 1, 1]));
+
+    assert.equal(texture.getImage(), image);
+    assert.notDeepEqual(Array.from(image.pixels), firstPixels);
+  });
+
+  it('colors the same B field differently with all four palettes', () => {
+    const p = createMockP5(4, 1);
+    const texture = new TextureGenerator(p, 4, 1, 'frog');
+    const field = new Float32Array([0, 0.25, 0.75, 1]);
     const colors = {};
 
     for (const name of ['frog', 'ocean', 'lava', 'mono']) {
       texture.setPalette(name);
       texture.updateFromField(field);
-      colors[name] = Array.from(texture.getImage().pixels.slice(0, 3));
+      colors[name] = Array.from(texture.getImage().pixels);
     }
 
-    assert.equal(new Set(Object.values(colors).map((color) => color.join(','))).size, 4);
+    assert.equal(new Set(Object.values(colors).map((pixels) => pixels.join(','))).size, 4);
+  });
+
+  it('does not alter solver fields or parameters when palette changes', () => {
+    const solver = new ReactionDiffusion(8, 8);
+    const texture = new TextureGenerator(createMockP5(8, 8), 8, 8, 'frog');
+    const initialParams = { ...solver.params };
+    const initialB = Array.from(solver.getB());
+
+    for (const name of ['ocean', 'lava', 'mono', 'frog']) {
+      texture.setPalette(name);
+      texture.updateFromField(solver.getB());
+    }
+
+    assert.deepEqual(solver.params, initialParams);
+    assert.deepEqual(Array.from(solver.getB()), initialB);
   });
 
   it('validates input length and fallback palette', () => {
