@@ -49,7 +49,7 @@ export const PARAM_RANGES = {
  */
 export const DEFAULT_LIGHTING = {
   lightDirection: [0.4, -0.7, -0.5],
-  ambientColor: [0.18, 0.18, 0.18],
+  ambientColor: [0.3, 0.3, 0.3],
   lightColor: [1.0, 1.0, 1.0],
   specularColor: [1.0, 1.0, 1.0],
   shininess: 32,
@@ -58,3 +58,11 @@ export const DEFAULT_LIGHTING = {
 
 /** Local model path (placed by Nicolas; never loaded from a remote URL). */
 export const MODEL_PATH = 'assets/models/Fox.obj';
+
+export const DEFAULT_TRANSFORM = {
+  scale: 50, 
+  centerY: 1.92,
+  rotX: Math.PI,
+  rotY: Math.PI*4/5,
+  rotZ: 0,
+};

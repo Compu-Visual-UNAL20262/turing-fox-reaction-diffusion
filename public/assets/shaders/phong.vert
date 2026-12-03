@@ -1,9 +1,3 @@
-// PLACEHOLDER of the Phong vertex shader. Owner: Nicolas.
-//
-// Passes position, normal and UV to the fragment shader. Nicolas must complete
-// the transformation of normals to world/view space for the Phong computation.
-// Not used in the render yet: the AnimalRenderer draws a provisional sphere.
-
 precision highp float;
 
 attribute vec3 aPosition;
