@@ -1,9 +1,8 @@
 # Turing Fox — 3D Reaction-Diffusion in p5.js & WebGL
 
 <div align="center">
-  <!-- Replace with captured preview GIF/screenshot in assets/docs/ -->
-  <img src="assets/docs/turing_fox_preview.gif" alt="Turing Fox 3D Reaction-Diffusion & Phong Shader Preview" width="620" />
-  <p><sub><em>Interactive 3D low-poly fox textured in real time by a 256×256 Gray–Scott reaction-diffusion solver and shaded with custom GLSL Phong illumination in p5.js WebGL.</em></sub></p>
+  <img src="docs/media/turing_fox_preview.gif" alt="Turing Fox 3D Reaction-Diffusion & Phong Shader Preview" width="660" />
+  <p><sub><em>Real-time capture of the 3D fox from startup, evolving its 256×256 Gray–Scott texture across palettes while orbiting under GLSL Phong illumination.</em></sub></p>
 </div>
 
 An interactive **p5.js + WebGL** computer graphics showcase implementing **Alan Turing's reaction–diffusion model** (Gray–Scott system) as a live dynamic surface texture mapped onto a local UV-unwrapped **3D Fox** (`Fox.obj`) with an explicit **GLSL Phong** lighting pipeline and real-time customization controls.
@@ -24,15 +23,13 @@ An interactive **p5.js + WebGL** computer graphics showcase implementing **Alan 
 
 ## Visual Previews & Functionality Evidence
 
-> Place captured browser screenshots/GIFs in `assets/docs/` using the filenames below to populate the showcase gallery.
+| Default (`Mono` palette · `0.0550 / 0.0620`) | Coral (`Frog` palette · `0.0390 / 0.0580`) |
+| :---: | :---: |
+| ![Default Preset Mono](docs/media/preset_default_mono.webp)<br><sub>*Labyrinthine stripes & rings under Phong shading*</sub> | ![Coral Preset Frog](docs/media/preset_coral_frog.webp)<br><sub>*Coral preset mapped through the green `frog` LUT*</sub> |
 
-| Default (`feed: 0.0550`, `kill: 0.0620`) | Coral (`feed: 0.0390`, `kill: 0.0580`) | Mitosis (`feed: 0.0367`, `kill: 0.0649`) |
-| :---: | :---: | :---: |
-| ![Default Preset](assets/docs/preset_default.png)<br><sub>*Organic spots & rings in the default `fox` palette*</sub> | ![Coral Preset](assets/docs/preset_coral.png)<br><sub>*Dense branching coral maze pattern*</sub> | ![Mitosis Preset](assets/docs/preset_mitosis.png)<br><sub>*Dividing cell-like spot clusters*</sub> |
-
-| Palette Comparison (`ocean` / `lava`) | UV Checkerboard Check (`C` key) | Phong Specular & Surface Lighting |
-| :---: | :---: | :---: |
-| ![Palette Comparison](assets/docs/palette_comparison.png)<br><sub>*Color LUT mapping changes appearance without altering `A`/`B` chemistry*</sub> | ![UV Checkerboard](assets/docs/uv_checkerboard.png)<br><sub>*Code-generated checkerboard verifying `vt` UV continuity across head, ears, back & tail*</sub> | ![Phong Specular](assets/docs/phong_lighting.png)<br><sub>*Visible ambient, diffuse, specular highlight (`shininess: 32`) & Fresnel rim*</sub> |
+| Mitosis (`Lava` palette · `0.0367 / 0.0649`) | UV Mapping Check (`C` key diagnostic) |
+| :---: | :---: |
+| ![Mitosis Preset Lava](docs/media/preset_mitosis_lava.webp)<br><sub>*Dividing cell-like spots with visible specular & diffuse response*</sub> | ![UV Checkerboard](docs/media/uv_checkerboard.webp)<br><sub>*Code-generated checkerboard verifying `vt` UV continuity across head, ears, torso, legs & tail*</sub> |
 
 ---
 
@@ -126,16 +123,16 @@ npm run preview  # Preview the production build locally
   - `State` & `App` integration (21): state invariants, visual-checkpoint settle/collapse lifecycle, full `preload`/`setup`/`update`/`render` loop, pre-warming, action handling, automatic re-seeding after extreme-parameter collapse, keyboard shortcuts, `loadModel`/`loadShader` error recovery, headless `#controls` tolerance, `prefers-reduced-motion`, and camera zoom clamping.
 - **`npm run build` (`vite build`):** Clean production build outputting `dist/index.html`, hashed JS/CSS bundles, self-hosted WOFF2 fonts, `dist/assets/models/Fox.{obj,mtl}`, and `dist/assets/shaders/phong.{vert,frag}`.
 
-### Manual WebGL Browser Checklist
+### WebGL Browser Verification Checklist
 
-Run `npm run dev` in a WebGL-capable browser to verify visual rendering and capture evidence for `assets/docs/`:
+Visual evidence captured in `docs/media/` (`turing_fox_preview.gif` and `.webp` views) confirms the core WebGL pipeline:
 
-- [ ] **Zero Console Errors:** Browser DevTools shows no shader compilation, asset 404, or runtime errors.
-- [ ] **UV Checkerboard (`C` key):** Pressing `C` maps a crisp, uninverted checkerboard across head, ears, back, legs, and tail.
-- [ ] **Dynamic Evolution:** Without user interaction, the skin pattern evolves smoothly from the pre-warmed initial state.
-- [ ] **Phong Illumination:** Ambient, diffuse, and specular highlights are clearly distinguishable while keeping the pattern readable across all five palettes.
-- [ ] **Interactive Controls:** `feed`, `kill`, `speed`, `palette`, `preset`, `Pause`/`Resume`, `Reset`, and `Randomize` produce immediate visual changes without triggering `orbitControl()` during slider drags.
-- [ ] **Performance:** Frame rate stays `>= 24 FPS` over a 30-second run at `256 × 256` grid resolution and default `5` steps/frame.
+- [x] **UV Checkerboard (`C` key):** Pressing `C` maps a crisp, uninverted checkerboard across head, ears, torso, legs, and tail (`docs/media/uv_checkerboard.webp`).
+- [x] **Dynamic Evolution:** Without user interaction, the skin pattern evolves smoothly from startup (`docs/media/turing_fox_preview.gif`).
+- [x] **Phong Illumination:** Ambient, diffuse, and specular highlights are clearly distinguishable while keeping the pattern readable across palettes.
+- [x] **Interactive Controls:** Presets (`Default`, `Coral`, `Mitosis`), palettes (`Fox`, `Frog`, `Ocean`, `Lava`, `Mono`), and camera orbit work together cleanly.
+- [ ] **Zero Console Errors:** Confirm 0 shader/asset/runtime errors in DevTools during a full session.
+- [ ] **Performance:** Verify frame rate stays `>= 24 FPS` over a 30-second run at `256 × 256` grid resolution and default `5` steps/frame.
 
 ---
 
@@ -149,7 +146,6 @@ turing-fox-reaction-diffusion/
 ├── public/assets/
 │   ├── models/                       # Fox.obj + Fox.mtl (local CC-BY mesh)
 │   └── shaders/                      # phong.vert + phong.frag (GLSL Phong shaders)
-├── assets/docs/                      # Screenshots & preview media for README
 ├── src/
 │   ├── main.js                       # p5 instance entry point & font imports
 │   ├── app.js                        # Application lifecycle & module orchestration
@@ -167,7 +163,8 @@ turing-fox-reaction-diffusion/
 ├── docs/
 │   ├── ARCHITECTURE.md               # System architecture, equations & rendering pipeline
 │   ├── INTERFACES.md                 # Public module contracts & action payloads
-│   └── ASSET_SOURCES.md              # 3D model attribution, fonts & technical sources
+│   ├── ASSET_SOURCES.md              # 3D model attribution, fonts & technical sources
+│   └── media/                        # Screenshots & preview media for README
 └── tests/                            # Automated unit & integration tests (node --test)
 ```
 

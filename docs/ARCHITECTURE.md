@@ -28,9 +28,8 @@ turing-fox-reaction-diffusion/
 │   └── assets/
 │       ├── models/                   # Fox.obj + Fox.mtl (served at assets/models/)
 │       └── shaders/                  # phong.vert + phong.frag (served at assets/shaders/)
-├── assets/
-│   └── docs/                         # Documentation screenshots & demo media (not bundled in dist/)
-├── docs/                             # Technical architecture, contracts & asset attribution
+├── docs/
+│   └── media/                        # Documentation screenshots & demo media (not bundled in dist/)
 └── tests/                            # Executable unit & integration suites (node --test)
 ```
 
