@@ -197,4 +197,40 @@ describe('ControlPanel — Section B (UI)', () => {
     stepIfRunning();
     assert.notDeepEqual(Array.from(rd.getB()), pausedSnapshot, 'B must evolve after resume');
   });
+
+  it('updateProgress renders running, paused, complete, and extinct states with Replay/Re-seed action', () => {
+    const { ui, actions } = mountPanel({
+      initialState: { feed: 0.055, kill: 0.062, speed: 5, palette: 'fox', paused: false },
+    });
+
+    ui.updateProgress({ status: 'running', reason: '' });
+    assert.equal(ui.progressSection.getAttribute('data-status'), 'running');
+    assert.equal(ui.progressStatusText.textContent, 'Evolving');
+    assert.equal(ui.headerStatusText.textContent, 'Evolving');
+    assert.equal(ui.progressNote.hidden, true);
+    assert.equal(ui.pauseButton.textContent, 'Pause');
+
+    ui.updateProgress({ status: 'complete', reason: 'settled' });
+    assert.equal(ui.progressSection.getAttribute('data-status'), 'complete');
+    assert.equal(ui.progressStatusText.textContent, 'Settled');
+    assert.equal(ui.headerStatusText.textContent, 'Done');
+    assert.equal(ui.progressNote.hidden, true);
+    assert.equal(ui.pauseButton.textContent, 'Replay');
+
+    ui.pauseButton.dispatch('click');
+    assert.deepEqual(actions.at(-1), { type: 'simulation', action: 'reset' });
+
+    ui.updateProgress({ status: 'extinct', reason: 'faded' });
+    assert.equal(ui.progressSection.getAttribute('data-status'), 'extinct');
+    assert.equal(ui.progressStatusText.textContent, 'Pattern faded');
+    assert.equal(ui.headerStatusText.textContent, 'Faded');
+    assert.equal(ui.pauseButton.textContent, 'Re-seed');
+    assert.equal(ui.progressNote.hidden, false);
+
+    ui.pauseButton.dispatch('click');
+    assert.deepEqual(actions.at(-1), { type: 'simulation', action: 'reset' });
+
+    assert.doesNotThrow(() => ui.updateProgress(null));
+    assert.doesNotThrow(() => ui.updateProgress({}));
+  });
 });

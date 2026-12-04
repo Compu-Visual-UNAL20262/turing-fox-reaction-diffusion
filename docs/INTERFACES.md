@@ -36,6 +36,8 @@ rd.setParameters({ DA, DB, feed, kill, dt });
 rd.reset({ seedMode: 'default' });
 rd.randomize(seed); // optional numeric/string seed for reproducible patches
 const fieldB = rd.getB();
+const metrics = rd.getMetrics(); // { stepCount, minB, maxB, meanB, contrast, activeFraction, stepMeanDelta, stepMaxDelta, visualActivity, checkpointCount, hasStepped }
+const collapsed = rd.isCollapsed();
 ```
 
 **Contract invariants:**
@@ -89,6 +91,7 @@ const ui = new ControlPanel({
   onAction(action) { /* handled by App */ },
 });
 ui.update(state); // { feed, kill, speed, palette, paused }
+ui.updateProgress(progressState); // { status, steps, coverage, visualActivity, reason }
 ui.toggleCollapsed(force);
 ```
 

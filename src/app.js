@@ -16,7 +16,13 @@ import { ReactionDiffusion } from './core/ReactionDiffusion.js';
 import { TextureGenerator } from './texture/TextureGenerator.js';
 import { AnimalRenderer } from './model/AnimalRenderer.js';
 import { ControlPanel } from './ui/ControlPanel.js';
-import { DEFAULT_CONFIG, DEFAULT_LIGHTING, MODEL_PATH } from './config.js';
+import {
+  DEFAULT_CONFIG,
+  DEFAULT_LIGHTING,
+  MODEL_PATH,
+  PRESETS,
+  SIMULATION_METRICS,
+} from './config.js';
 
 const PHONG_VERT_PATH = 'assets/shaders/phong.vert';
 const PHONG_FRAG_PATH = 'assets/shaders/phong.frag';
@@ -113,7 +119,8 @@ export class App {
       kill: this.state.simulation.kill,
       dt: this.state.simulation.dt,
     });
-    this._prewarmSimulation(this.prewarmSteps);
+    this._prewarmSimulation(this._getPrewarmSteps());
+    this.state.resetProgress(this.simulation.getMetrics());
 
     this.texture = new TextureGenerator(p, width, height, this.state.texture.palette);
 
@@ -137,6 +144,7 @@ export class App {
     // Surface any preload failure that happened before setup ran.
     this._showNotice();
     this._setupDomHelpers();
+    this._syncProgressUI();
   }
 
   /** Translates UI actions into state changes. */
@@ -158,6 +166,16 @@ export class App {
       case 'parameter':
         this.state.setParameter(action.key, action.value);
         sim.setParameters({ [action.key]: this.state.simulation[action.key] });
+        if (
+          sim.isCollapsed(
+            SIMULATION_METRICS.reseedMaxB,
+            SIMULATION_METRICS.flatContrast,
+          )
+        ) {
+          this._reseedFromCollapse();
+        } else {
+          this.state.onParametersChanged(sim.getMetrics(), { reseeded: false });
+        }
         break;
       case 'speed':
         this.state.setSpeed(action.value);
@@ -170,6 +188,7 @@ export class App {
         break;
     }
     if (this.ui) this.ui.update(this.state.snapshot());
+    this._syncProgressUI();
   }
 
   handleSimulationAction(name) {
@@ -180,6 +199,7 @@ export class App {
       case 'randomize':
         this.simulation.randomize();
         this._prewarmSimulation(Math.round(this.prewarmSteps * 0.7));
+        this.state.resetProgress(this.simulation.getMetrics());
         break;
       case 'pause':
         this.state.setPaused(true);
@@ -194,9 +214,14 @@ export class App {
 
   /** Advances the simulation and updates the texture. Called from p.draw(). */
   update() {
-    if (!this.state.simulation.paused) {
-      this.simulation.step(this.state.simulation.stepsPerFrame);
+    const progressInfo = this.state.progressSnapshot();
+    if (!this.state.simulation.paused && progressInfo.status === 'running') {
+      const steps = this.state.simulation.stepsPerFrame;
+      this.simulation.step(steps);
+      this.state.updateProgress(this.simulation.getMetrics(), steps);
     }
+    this._syncProgressUI();
+
     this.texture.setPalette(this.state.texture.palette);
     this.texture.updateFromField(this.simulation.getB());
 
@@ -251,7 +276,27 @@ export class App {
   /** Full simulation reset (exposed for the UI / integration). */
   reset() {
     this.simulation.reset({ seedMode: 'default' });
-    this._prewarmSimulation(this.prewarmSteps);
+    this._prewarmSimulation(this._getPrewarmSteps());
+    this.state.resetProgress(this.simulation.getMetrics());
+    this._syncProgressUI();
+  }
+
+  /** Uses deeper pre-warming for slow-dividing regimes like mitosis so patterns show immediately. */
+  _getPrewarmSteps() {
+    if (this.prewarmSteps <= 0) return 0;
+    const { feed, kill } = this.state.simulation;
+    const isMitosis =
+      Math.abs(feed - PRESETS.mitosis.feed) < 0.002 &&
+      Math.abs(kill - PRESETS.mitosis.kill) < 0.002;
+    return isMitosis ? Math.round(this.prewarmSteps * 3) : this.prewarmSteps;
+  }
+
+  /** Re-seeds a collapsed/extinct field so parameter changes revive visible patterns. */
+  _reseedFromCollapse() {
+    this.simulation.reset({ seedMode: 'default' });
+    const quickPrewarm = Math.min(SIMULATION_METRICS.reseedPrewarmSteps, this.prewarmSteps);
+    this._prewarmSimulation(quickPrewarm);
+    this.state.onParametersChanged(this.simulation.getMetrics(), { reseeded: true });
   }
 
   /** Advances the solver synchronously so initial/reset frames show live patterns. */
@@ -280,10 +325,15 @@ export class App {
       this.uvDiagnostic = !this.uvDiagnostic;
     } else if (key === ' ') {
       if (event && typeof event.preventDefault === 'function') event.preventDefault();
-      this.handleAction({
-        type: 'simulation',
-        action: this.state.simulation.paused ? 'resume' : 'pause',
-      });
+      const status = this.state.progressSnapshot().status;
+      if (!this.state.simulation.paused && (status === 'complete' || status === 'extinct')) {
+        this.handleAction({ type: 'simulation', action: 'reset' });
+      } else {
+        this.handleAction({
+          type: 'simulation',
+          action: this.state.simulation.paused ? 'resume' : 'pause',
+        });
+      }
     } else if (key === 'r' || key === 'R') {
       this.handleAction({ type: 'simulation', action: 'reset' });
     } else if (key === 'h' || key === 'H') {
@@ -345,6 +395,13 @@ export class App {
     }
     if (typeof setTimeout === 'function') {
       setTimeout(hideHint, 9000);
+    }
+  }
+
+  /** Syncs panel activity indicator and button state. */
+  _syncProgressUI() {
+    if (this.ui && typeof this.ui.updateProgress === 'function') {
+      this.ui.updateProgress(this.state.progressSnapshot());
     }
   }
 

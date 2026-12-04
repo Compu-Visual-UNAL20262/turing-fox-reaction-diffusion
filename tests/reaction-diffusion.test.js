@@ -283,4 +283,49 @@ describe('ReactionDiffusion — Milestone 1 Specification', () => {
     }
     assert.ok(max > min, 'Field should not collapse to a flat constant');
   });
+
+  it('tracks stepCount, deltas, and detects extinction or uniform collapse via isCollapsed()', () => {
+    const rd = new ReactionDiffusion(32, 32, { feed: 0.055, kill: 0.062 });
+    const initial = rd.getMetrics();
+    assert.equal(initial.stepCount, 0);
+    assert.equal(initial.hasStepped, false);
+    assert.equal(rd.isCollapsed(), false);
+
+    rd.step(20);
+    const active = rd.getMetrics();
+    assert.equal(active.stepCount, 20);
+    assert.equal(active.hasStepped, true);
+    assert.ok(active.stepMaxDelta > 0);
+    assert.ok(active.stepMeanDelta > 0);
+    assert.ok(active.contrast > 0.1);
+    assert.equal(rd.isCollapsed(), false);
+
+    // Extinction case: low feed kills B completely
+    rd.setParameters({ feed: 0.01, kill: 0.065 });
+    rd.step(300);
+    assert.ok(rd.getMetrics().maxB < 0.01);
+    assert.equal(rd.isCollapsed(), true);
+
+    // Uniform saturation case: high feed + low kill flattens contrast
+    rd.reset();
+    rd.setParameters({ feed: 0.1, kill: 0.045 });
+    rd.step(600);
+    assert.ok(rd.getMetrics().maxB > 0.3);
+    assert.ok(rd.getMetrics().contrast < 0.015);
+    assert.equal(rd.isCollapsed(), true);
+  });
+
+  it('computes identical visualActivity checkpoints at Speed 1 vs Speed 12 over equal steps', () => {
+    const rdSlow = new ReactionDiffusion(32, 32, { feed: 0.055, kill: 0.062 });
+    const rdFast = new ReactionDiffusion(32, 32, { feed: 0.055, kill: 0.062 });
+
+    for (let i = 0; i < 300; i++) rdSlow.step(1);
+    for (let i = 0; i < 25; i++) rdFast.step(12);
+
+    const mSlow = rdSlow.getMetrics();
+    const mFast = rdFast.getMetrics();
+    assert.equal(mSlow.checkpointCount, 2);
+    assert.equal(mFast.checkpointCount, 2);
+    assert.equal(mSlow.visualActivity, mFast.visualActivity);
+  });
 });

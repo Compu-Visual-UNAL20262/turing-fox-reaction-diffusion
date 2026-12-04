@@ -12,13 +12,10 @@
  *   const image = textureGen.getImage(); // p5.Image (same instance reused)
  */
 
-import { PALETTE_STOPS } from '../config.js';
+import { B_DISPLAY_MAX, PALETTE_STOPS } from '../config.js';
 
 const DEFAULT_PALETTE = 'fox';
 const LUT_SIZE = 256; // one RGB entry per quantized B level.
-// Gray-Scott B peaks around ~0.40-0.45; normalizing to this ceiling lets the
-// reaction-diffusion patterns traverse the full 4-stop palette range.
-const B_DISPLAY_MAX = 0.45;
 
 /**
  * Precomputes a flat Uint8Array lookup table (LUT_SIZE * 3) for a palette so

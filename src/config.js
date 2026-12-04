@@ -94,6 +94,24 @@ export const PARAM_RANGES = {
   speed: { min: 1, max: 12, step: 1, default: 5 },
 };
 
+/** Gray-Scott B ceiling mapped to the top palette stop in TextureGenerator and visual checkpoints. */
+export const B_DISPLAY_MAX = 0.45;
+
+/** Thresholds for visual activity checkpoints, settle detection, and collapse recovery. */
+export const SIMULATION_METRICS = {
+  activeThreshold: 0.05,
+  extinctMaxB: 0.02,
+  reseedMaxB: 0.12,
+  flatContrast: 0.015,
+  checkpointInterval: 150,
+  visualLevelTolerance: 8,
+  settleVisualActivity: 0.006,
+  settleCheckpoints: 3,
+  minStepsBeforeSettle: 1000,
+  collapseHoldSteps: 100,
+  reseedPrewarmSteps: 120,
+};
+
 /**
  * Default lighting parameters passed from App to AnimalRenderer.
  * In p5.js WEBGL view space, -Y points upward on screen and +Z points toward

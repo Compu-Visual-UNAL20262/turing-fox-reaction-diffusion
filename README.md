@@ -80,8 +80,9 @@ At each step, values are integrated via explicit Euler into separate `nextA` / `
 | **Speed** | `1 – 12` (step `1`) | Sets simulation steps per frame (`stepsPerFrame`) without altering $\Delta t$. |
 | **Palette** | `Fox`, `Frog`, `Ocean`, `Lava`, `Mono` | Swaps the visual color LUT without modifying solver state. |
 | **Preset** | `Default`, `Coral`, `Mitosis` | Applies tuned $(F, k)$ pairs and resets/pre-warms the pattern; manual edits display a `Custom` badge. |
-| **Pause / Resume** | Button / `Space` | Freezes or resumes reaction–diffusion stepping while keeping camera orbit active. |
-| **Reset** | Button / `R` | Restores `A = 1`, `B = 0` with default seeds and pre-warms `500` steps. |
+| **Status indicator** | `Evolving` / `Paused` / `Settled` / `Pattern faded` | Inline status indicator (and compact header pill when collapsed) driven by visual-change checkpoints. |
+| **Pause / Resume / Replay** | Button / `Space` | Freezes or resumes stepping; switches to `Replay` when settled or `Re-seed` if extreme parameters fade the pattern. |
+| **Reset** | Button / `R` | Restores `A = 1`, `B = 0` with default seeds and pre-warms (`500` steps, `1500` for `Mitosis`). |
 | **Randomize** | Button | Scatters reproducible/random `B = 1` seed patches across the UV grid. |
 | **Hide / Show** | Button / `H` | Collapses or expands the panel for unobstructed 3D inspection. |
 
@@ -117,12 +118,12 @@ npm run preview  # Preview the production build locally
 
 ### Automated Verification Status
 
-- **`npm test` (`node --test`):** **50 / 50 passing** (0 failed, 0 skipped):
-  - `ReactionDiffusion` (9): initialization, exact Gray–Scott equations & 3×3 Laplacian, `step(n)` equivalence, parameter clamping, `reset()`, reproducible `randomize(seed)`, preset evolution, and 500-step `[0, 1]` stability.
+- **`npm test` (`node --test`):** **55 / 55 passing** (0 failed, 0 skipped):
+  - `ReactionDiffusion` (11): initialization, exact Gray–Scott equations & 3×3 Laplacian, `step(n)` equivalence, parameter clamping, `reset()`, reproducible `randomize(seed)`, preset evolution, 500-step `[0, 1]` stability, extinction/uniform collapse detection (`isCollapsed()`), and speed-independent visual checkpoints (`visualActivity`).
   - `TextureGenerator` (6): `B`-field pixel mapping, in-place reuse of the same `p5.Image`, 5-palette differentiation, `B_DISPLAY_MAX` highlight mapping, solver non-mutation, and input validation.
   - `AnimalRenderer` (5): local `Fox.obj` (`vt`/`vn`/`v/vt/vn`) validation, explicit Phong shader terms, uniform/texture/transform binding, `resetShader()` + null fallbacks, and contact shadow alignment.
-  - `ControlPanel` (11): canonical action emissions, `PARAM_RANGES` slider bounds, `ui.update()` synchronization, active preset & `Custom` badge, collapse toggle, `speed` → `stepsPerFrame`, and `pause`/`resume`.
-  - `State` & `App` integration (19): state invariants, full `preload`/`setup`/`update`/`render` loop, pre-warming, action handling, keyboard shortcuts, `loadModel`/`loadShader` error recovery, headless `#controls` tolerance, `prefers-reduced-motion`, and camera zoom clamping.
+  - `ControlPanel` (12): canonical action emissions, `PARAM_RANGES` slider bounds, `ui.update()` synchronization, active preset & `Custom` badge, collapse toggle, `speed` → `stepsPerFrame`, `pause`/`resume`, and inline status / `Replay` / `Re-seed` transitions via `updateProgress()`.
+  - `State` & `App` integration (21): state invariants, visual-checkpoint settle/collapse lifecycle, full `preload`/`setup`/`update`/`render` loop, pre-warming, action handling, automatic re-seeding after extreme-parameter collapse, keyboard shortcuts, `loadModel`/`loadShader` error recovery, headless `#controls` tolerance, `prefers-reduced-motion`, and camera zoom clamping.
 - **`npm run build` (`vite build`):** Clean production build outputting `dist/index.html`, hashed JS/CSS bundles, self-hosted WOFF2 fonts, `dist/assets/models/Fox.{obj,mtl}`, and `dist/assets/shaders/phong.{vert,frag}`.
 
 ### Manual WebGL Browser Checklist

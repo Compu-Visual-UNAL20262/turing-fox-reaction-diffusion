@@ -84,11 +84,17 @@ export class ControlPanel {
 
     this.paletteButtons = this._createPaletteSwatches(PALETTES);
     this.presetButtons = this._createPresetButtons();
+    this._createProgressSection();
     this._createActionButtons();
 
     if (parent) parent.appendChild(this.root);
 
     this._lastState = null;
+    this._lastProgress = {
+      status: 'running',
+      reason: '',
+    };
+    this._lastProgressKey = '';
     if (initialState) this.update(initialState);
   }
 
@@ -126,13 +132,80 @@ export class ControlPanel {
       this.root.setAttribute('data-palette', state.palette);
       this._highlightActivePalette(state.palette);
     }
-    this.pauseButton.textContent = state.paused ? 'Resume' : 'Pause';
-    this.pauseButton.setAttribute(
-      'aria-label',
-      state.paused ? 'Resume simulation (Space)' : 'Pause simulation (Space)',
-    );
-
+    this._syncActionButton();
     this._highlightActivePreset(state);
+  }
+
+  /**
+   * Updates the simulation activity bar, status label, collapsed header badge,
+   * and primary action button. Defensive against null or partial inputs.
+   */
+  updateProgress(info) {
+    if (!info || typeof info !== 'object') return;
+
+    const status = info.status || this._lastProgress.status || 'running';
+    const reason = typeof info.reason === 'string' ? info.reason : this._lastProgress.reason;
+
+    this._lastProgress = { status, reason };
+
+    const key = `${status}|${reason}`;
+    if (key === this._lastProgressKey) return;
+    this._lastProgressKey = key;
+
+    this.root.setAttribute('data-sim-status', status);
+    this.progressSection.setAttribute('data-status', status);
+
+    let statusLabel = 'Evolving';
+    let headerLabel = 'Evolving';
+    let noteText = '';
+
+    if (status === 'paused') {
+      statusLabel = 'Paused';
+      headerLabel = 'Paused';
+    } else if (status === 'complete') {
+      statusLabel = 'Settled';
+      headerLabel = 'Done';
+    } else if (status === 'extinct') {
+      statusLabel = reason === 'uniform' ? 'Uniform coat' : 'Pattern faded';
+      headerLabel = 'Faded';
+      noteText = 'Adjust Growth/Decay or Reset to regrow.';
+    }
+
+    this.progressStatusText.textContent = statusLabel;
+    this.headerStatusText.textContent = headerLabel;
+
+    if (noteText) {
+      this.progressNote.textContent = noteText;
+      this.progressNote.hidden = false;
+    } else {
+      this.progressNote.textContent = '';
+      this.progressNote.hidden = true;
+    }
+
+    this._syncActionButton();
+  }
+
+  _syncActionButton() {
+    const paused = Boolean(this._lastState && this._lastState.paused);
+    const status = this._lastProgress ? this._lastProgress.status : 'running';
+
+    if (paused) {
+      this.pauseButton.textContent = 'Resume';
+      this.pauseButton.setAttribute('aria-label', 'Resume simulation (Space)');
+      this.pauseButton.setAttribute('title', 'Pause or resume simulation (Space)');
+    } else if (status === 'complete') {
+      this.pauseButton.textContent = 'Replay';
+      this.pauseButton.setAttribute('aria-label', 'Replay simulation from seeds (R)');
+      this.pauseButton.setAttribute('title', 'Replay pattern from initial seeds (R)');
+    } else if (status === 'extinct') {
+      this.pauseButton.textContent = 'Re-seed';
+      this.pauseButton.setAttribute('aria-label', 'Re-seed simulation (R)');
+      this.pauseButton.setAttribute('title', 'Re-seed pattern from initial seeds (R)');
+    } else {
+      this.pauseButton.textContent = 'Pause';
+      this.pauseButton.setAttribute('aria-label', 'Pause simulation (Space)');
+      this.pauseButton.setAttribute('title', 'Pause or resume simulation (Space)');
+    }
   }
 
   _highlightActivePalette(activeName) {
@@ -179,9 +252,26 @@ export class ControlPanel {
     const header = document.createElement('div');
     header.className = 'control-panel__header';
 
+    const titleWrap = document.createElement('div');
+    titleWrap.className = 'control-panel__title-wrap';
+
     const title = document.createElement('h2');
     title.className = 'control-panel__title';
     title.textContent = 'Reaction-Diffusion';
+
+    this.headerStatus = document.createElement('span');
+    this.headerStatus.className = 'control-panel__header-status';
+    this.headerStatus.setAttribute('aria-hidden', 'true');
+
+    const headerDot = document.createElement('span');
+    headerDot.className = 'control-panel__status-dot';
+
+    this.headerStatusText = document.createElement('span');
+    this.headerStatusText.className = 'control-panel__header-status-text';
+    this.headerStatusText.textContent = 'Evolving';
+
+    this.headerStatus.append(headerDot, this.headerStatusText);
+    titleWrap.append(title, this.headerStatus);
 
     this.collapseButton = document.createElement('button');
     this.collapseButton.type = 'button';
@@ -194,7 +284,7 @@ export class ControlPanel {
       this.toggleCollapsed();
     });
 
-    header.append(title, this.collapseButton);
+    header.append(titleWrap, this.collapseButton);
     this.root.appendChild(header);
   }
 
@@ -337,6 +427,38 @@ export class ControlPanel {
     return map;
   }
 
+  _createProgressSection() {
+    this.progressSection = document.createElement('div');
+    this.progressSection.className = 'control-panel__progress';
+    this.progressSection.setAttribute('data-status', 'running');
+
+    const header = document.createElement('div');
+    header.className = 'control-panel__label';
+
+    const statusWrap = document.createElement('span');
+    statusWrap.className = 'control-panel__status';
+    statusWrap.setAttribute('role', 'status');
+    statusWrap.setAttribute('aria-live', 'polite');
+
+    const dot = document.createElement('span');
+    dot.className = 'control-panel__status-dot';
+    dot.setAttribute('aria-hidden', 'true');
+
+    this.progressStatusText = document.createElement('span');
+    this.progressStatusText.className = 'control-panel__status-text';
+    this.progressStatusText.textContent = 'Evolving';
+
+    statusWrap.append(dot, this.progressStatusText);
+    header.append(statusWrap);
+
+    this.progressNote = document.createElement('p');
+    this.progressNote.className = 'control-panel__progress-note';
+    this.progressNote.hidden = true;
+
+    this.progressSection.append(header, this.progressNote);
+    this.body.appendChild(this.progressSection);
+  }
+
   _createActionButtons() {
     const row = document.createElement('div');
     row.className = 'control-panel__button-row control-panel__actions';
@@ -349,6 +471,11 @@ export class ControlPanel {
     this.pauseButton.setAttribute('title', 'Pause or resume simulation (Space)');
     this.pauseButton.addEventListener('click', () => {
       const paused = Boolean(this._lastState && this._lastState.paused);
+      const status = this._lastProgress && this._lastProgress.status;
+      if (!paused && (status === 'complete' || status === 'extinct')) {
+        this.onAction({ type: 'simulation', action: 'reset' });
+        return;
+      }
       this.onAction({
         type: 'simulation',
         action: paused ? 'resume' : 'pause',

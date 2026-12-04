@@ -70,7 +70,8 @@ turing-fox-reaction-diffusion/
 
 1. Read user interactions from `ControlPanel` via `App.handleAction(action)` and update `State`.
 2. In `App.update()`:
-   - If not paused, advance `ReactionDiffusion.step(stepsPerFrame)`.
+   - If not paused and the lifecycle status is `'running'`, advance `ReactionDiffusion.step(stepsPerFrame)` and update `State.updateProgress(metrics, stepsPerFrame)`.
+   - Sync the inline status indicator in `ControlPanel` (`Evolving` / `Paused` / `Settled` / `Pattern faded`). Once settled or collapsed, solver stepping stops while palette changes and camera orbit remain live; adjusting `feed`/`kill` after collapse automatically re-seeds the field.
    - Sync the active palette in `TextureGenerator` and update the single reused `p5.Image` from `simulation.getB()` (or show the code-generated UV checkerboard when the `C` diagnostic mode is active).
    - Pass the resulting texture to `AnimalRenderer.setTexture(...)`.
 3. In `App.render()`:
@@ -101,7 +102,7 @@ B_next = clamp(B + dt * dB/dt, 0, 1)
 - **Laplacian stencil (Karl Sims 3×3):** center `-1.0`, orthogonal neighbors `0.20`, diagonal neighbors `0.05`.
 - **Boundary condition:** Periodic (`wrap`) topology so pattern waves wrap seamlessly without dead border artifacts.
 - **Initialization:** `A = 1.0` everywhere, `B = 0.0` everywhere except a central seed patch (`B = 1.0`) and asymmetric secondary patches on grids `>= 64×64`.
-- **Pre-warming:** On startup and reset, `App` steps the solver synchronously (`prewarmSteps = 500`) so the 3D surface displays a crisp pattern from the first frame.
+- **Pre-warming & visual checkpoints:** On startup and reset, `App` steps the solver synchronously (`prewarmSteps = 500`, scaled `3×` for slow-dividing `mitosis`) so the 3D surface displays a crisp pattern from the first frame. Every `150` steps, `ReactionDiffusion` compares an 8-bit quantized snapshot (aligned to `B_DISPLAY_MAX = 0.45`) to measure speed-independent `visualActivity` and detect when the pattern has visibly settled (`Settled`) or collapsed (`Pattern faded` / `Uniform coat`).
 
 ## 6. Centralized State (`src/core/State.js`)
 

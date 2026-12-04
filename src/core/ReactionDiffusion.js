@@ -14,6 +14,8 @@
  *   rd.getB()                      // Float32Array of length width*height (read-only)
  */
 
+import { B_DISPLAY_MAX, SIMULATION_METRICS } from '../config.js';
+
 const DEFAULT_PARAMS = {
   DA: 1.0,
   DB: 0.5,
@@ -94,7 +96,89 @@ export class ReactionDiffusion {
     this.nextA = new Float32Array(this.size);
     this.nextB = new Float32Array(this.size);
 
+    // Preallocated 8-bit quantized snapshot for visual-change checkpoints.
+    this._visualSnapshot = new Uint8Array(this.size);
+    this._stepsSinceCheckpoint = 0;
+    this._checkpointCount = 0;
+
+    this.stepCount = 0;
+    this.metrics = {
+      stepCount: 0,
+      minB: 0,
+      maxB: 1,
+      meanB: 0,
+      contrast: 1,
+      activeFraction: 0,
+      stepMeanDelta: 0,
+      stepMaxDelta: 0,
+      visualActivity: 1,
+      checkpointCount: 0,
+      hasStepped: false,
+    };
+
     this.reset({ seedMode: 'default' });
+  }
+
+  /** Recomputes static B-field statistics and refreshes the visual snapshot without allocating. */
+  _refreshStaticMetrics() {
+    this.stepCount = 0;
+    this._stepsSinceCheckpoint = 0;
+    this._checkpointCount = 0;
+    const B = this.B;
+    const snap = this._visualSnapshot;
+    let minB = 1;
+    let maxB = 0;
+    let sumB = 0;
+    let activeCount = 0;
+
+    for (let i = 0; i < B.length; i++) {
+      const v = B[i];
+      if (v < minB) minB = v;
+      if (v > maxB) maxB = v;
+      sumB += v;
+      if (v > 0.05) activeCount++;
+      const scaled = v / B_DISPLAY_MAX;
+      const clamped = scaled < 0 ? 0 : scaled > 1 ? 1 : scaled;
+      snap[i] = (clamped * 255 + 0.5) | 0;
+    }
+
+    this.metrics.stepCount = 0;
+    this.metrics.minB = minB;
+    this.metrics.maxB = maxB;
+    this.metrics.meanB = sumB / B.length;
+    this.metrics.contrast = maxB - minB;
+    this.metrics.activeFraction = activeCount / B.length;
+    this.metrics.stepMeanDelta = 0;
+    this.metrics.stepMaxDelta = 0;
+    this.metrics.visualActivity = 1;
+    this.metrics.checkpointCount = 0;
+    this.metrics.hasStepped = false;
+  }
+
+  /**
+   * Compares the current quantized B field against the last checkpoint snapshot
+   * and updates `metrics.visualActivity` (fraction of cells changing by >= tolerance).
+   */
+  _evaluateVisualCheckpoint() {
+    const B = this.B;
+    const snap = this._visualSnapshot;
+    const tol = SIMULATION_METRICS.visualLevelTolerance;
+    let changed = 0;
+
+    for (let i = 0; i < B.length; i++) {
+      const scaled = B[i] / B_DISPLAY_MAX;
+      const clamped = scaled < 0 ? 0 : scaled > 1 ? 1 : scaled;
+      const level = (clamped * 255 + 0.5) | 0;
+      const prev = snap[i];
+      const diff = level >= prev ? level - prev : prev - level;
+      if (diff >= tol) changed++;
+      snap[i] = level;
+    }
+
+    this._checkpointCount += 1;
+    this._stepsSinceCheckpoint = 0;
+    this.metrics.visualActivity = changed / this.size;
+    this.metrics.checkpointCount = this._checkpointCount;
   }
 
   /**
@@ -163,6 +247,8 @@ export class ReactionDiffusion {
         this._seedPatch(Math.floor(w * fx), Math.floor(h * fy), r);
       }
     }
+
+    this._refreshStaticMetrics();
   }
 
   /**
@@ -185,6 +271,8 @@ export class ReactionDiffusion {
       const py = Math.floor(rng() * h);
       this._seedPatch(px, py, radius);
     }
+
+    this._refreshStaticMetrics();
   }
 
   /**
@@ -205,6 +293,14 @@ export class ReactionDiffusion {
       const B = this.B;
       const nextA = this.nextA;
       const nextB = this.nextB;
+
+      const isLast = iter === count - 1;
+      let minB = 1;
+      let maxB = 0;
+      let sumB = 0;
+      let activeCount = 0;
+      let maxDelta = 0;
+      let sumDelta = 0;
 
       for (let y = 0; y < h; y++) {
         const ym = (y === 0 ? h - 1 : y - 1) * w;
@@ -234,8 +330,19 @@ export class ReactionDiffusion {
           const dA = DA * lapA - abb + feed * (1.0 - a);
           const dB = DB * lapB + abb - killPlusFeed * b;
 
+          const nb = clampUnit(b + dt * dB);
           nextA[i] = clampUnit(a + dt * dA);
-          nextB[i] = clampUnit(b + dt * dB);
+          nextB[i] = nb;
+
+          if (isLast) {
+            if (nb < minB) minB = nb;
+            if (nb > maxB) maxB = nb;
+            sumB += nb;
+            if (nb > 0.05) activeCount++;
+            const delta = nb >= b ? nb - b : b - nb;
+            if (delta > maxDelta) maxDelta = delta;
+            sumDelta += delta;
+          }
         }
       }
 
@@ -244,6 +351,24 @@ export class ReactionDiffusion {
       this.B = nextB;
       this.nextA = A;
       this.nextB = B;
+
+      this._stepsSinceCheckpoint += 1;
+      if (this._stepsSinceCheckpoint >= SIMULATION_METRICS.checkpointInterval) {
+        this._evaluateVisualCheckpoint();
+      }
+
+      if (isLast) {
+        this.stepCount += count;
+        this.metrics.stepCount = this.stepCount;
+        this.metrics.minB = minB;
+        this.metrics.maxB = maxB;
+        this.metrics.meanB = sumB / this.size;
+        this.metrics.contrast = maxB - minB;
+        this.metrics.activeFraction = activeCount / this.size;
+        this.metrics.stepMeanDelta = sumDelta / this.size;
+        this.metrics.stepMaxDelta = maxDelta;
+        this.metrics.hasStepped = true;
+      }
     }
   }
 
@@ -253,5 +378,21 @@ export class ReactionDiffusion {
    */
   getB() {
     return this.B;
+  }
+
+  /** Returns a shallow snapshot of current solver statistics and last-step deltas. */
+  getMetrics() {
+    return { ...this.metrics };
+  }
+
+  /**
+   * Returns true when chemical B has effectively vanished or flattened to a
+   * spatially uniform coat (no pattern can nucleate without re-seeding).
+   */
+  isCollapsed(extinctMaxB = 0.02, flatContrast = 0.015) {
+    return (
+      this.metrics.maxB < extinctMaxB ||
+      (this.metrics.hasStepped && this.metrics.contrast < flatContrast)
+    );
   }
 }

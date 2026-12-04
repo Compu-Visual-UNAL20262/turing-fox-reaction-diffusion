@@ -136,6 +136,86 @@ describe('State — Section D (global state)', () => {
       paused: true,
     });
   });
+
+  it('tracks visual checkpoints and transitions to complete or extinct on thresholds', () => {
+    const s = new State();
+    s.resetProgress({ stepCount: 500, activeFraction: 0.05, checkpointCount: 1 });
+    assert.equal(s.progressSnapshot().status, 'running');
+
+    // Active visual evolution keeps status running.
+    const p1 = s.updateProgress(
+      {
+        stepCount: 2000,
+        minB: 0,
+        maxB: 0.42,
+        contrast: 0.42,
+        activeFraction: 0.55,
+        visualActivity: 0.18,
+        checkpointCount: 2,
+        hasStepped: true,
+      },
+      150,
+    );
+    assert.equal(p1.status, 'running');
+
+    // Consecutive low visual-activity checkpoints settle the simulation.
+    for (let c = 3; c <= 4; c++) {
+      s.updateProgress(
+        {
+          stepCount: 4000 + c * 150,
+          minB: 0,
+          maxB: 0.41,
+          contrast: 0.41,
+          activeFraction: 0.8,
+          visualActivity: 0.002,
+          checkpointCount: c,
+          hasStepped: true,
+        },
+        150,
+      );
+      assert.equal(s.progressSnapshot().status, 'running');
+    }
+
+    const pDone = s.updateProgress(
+      {
+        stepCount: 4750,
+        minB: 0,
+        maxB: 0.41,
+        contrast: 0.41,
+        activeFraction: 0.8,
+        visualActivity: 0.001,
+        checkpointCount: 5,
+        hasStepped: true,
+      },
+      150,
+    );
+    assert.equal(pDone.status, 'complete');
+    assert.equal(pDone.reason, 'settled');
+
+    // Parameter changes after completion resume evolution cleanly.
+    s.onParametersChanged(
+      { stepCount: 4750, activeFraction: 0.8, checkpointCount: 5 },
+      { reseeded: false },
+    );
+    assert.equal(s.progressSnapshot().status, 'running');
+
+    // Sustained collapse transitions to extinct ('faded').
+    s.updateProgress(
+      {
+        stepCount: 4900,
+        minB: 0,
+        maxB: 0.001,
+        contrast: 0.001,
+        activeFraction: 0,
+        visualActivity: 0,
+        checkpointCount: 6,
+        hasStepped: true,
+      },
+      120,
+    );
+    assert.equal(s.progressSnapshot().status, 'extinct');
+    assert.equal(s.progressSnapshot().reason, 'faded');
+  });
 });
 
 describe('App — Section D (integration, mocked p5 + DOM)', () => {
@@ -346,5 +426,69 @@ describe('App — Section D (integration, mocked p5 + DOM)', () => {
       if (prevWindow === undefined) delete globalThis.window;
       else globalThis.window = prevWindow;
     }
+  });
+
+  it('detects extinction on extreme parameters, auto-reseeds on recovery, and settles cleanly with Replay', () => {
+    const p = createMockP5();
+    const app = new App(p, { prewarmSteps: 10 });
+    app.preload();
+    app.setup();
+
+    assert.equal(app.state.progressSnapshot().status, 'running');
+    assert.equal(app.ui.progressStatusText.textContent, 'Evolving');
+
+    // Force extreme extinction parameters and advance frames until collapsed.
+    app.handleAction({ type: 'speed', value: 12 });
+    app.handleAction({ type: 'parameter', key: 'feed', value: 0.01 });
+    app.handleAction({ type: 'parameter', key: 'kill', value: 0.07 });
+
+    for (let i = 0; i < 40; i++) {
+      app.update();
+      if (app.state.progressSnapshot().status === 'extinct') break;
+    }
+
+    assert.equal(app.state.progressSnapshot().status, 'extinct');
+    assert.equal(app.ui.pauseButton.textContent, 'Re-seed');
+    assert.equal(app.ui.headerStatusText.textContent, 'Faded');
+
+    // Changing back to healthy feed/kill auto-reseeds instead of staying stuck solid orange!
+    app.handleAction({ type: 'parameter', key: 'feed', value: 0.055 });
+    app.handleAction({ type: 'parameter', key: 'kill', value: 0.062 });
+    assert.equal(app.state.progressSnapshot().status, 'running');
+    assert.ok(app.simulation.getMetrics().maxB > 0.2, 'auto-reseed must restore active B concentration');
+    assert.equal(app.ui.pauseButton.textContent, 'Pause');
+
+    // Simulate reaching settled completion across 3 checkpoints and verify palette updates
+    // remain live while stepping stops, and Replay restarts the simulation.
+    for (let c = 1; c <= 3; c++) {
+      app.state.updateProgress(
+        {
+          stepCount: 5000 + c * 150,
+          minB: 0,
+          maxB: 0.4,
+          contrast: 0.4,
+          activeFraction: 0.8,
+          visualActivity: 0.001,
+          checkpointCount: app.simulation.getMetrics().checkpointCount + c,
+          hasStepped: true,
+        },
+        150,
+      );
+    }
+    app.update();
+    assert.equal(app.state.progressSnapshot().status, 'complete');
+    assert.equal(app.ui.progressStatusText.textContent, 'Settled');
+    assert.equal(app.ui.headerStatusText.textContent, 'Done');
+    assert.equal(app.ui.pauseButton.textContent, 'Replay');
+
+    const frozenAtComplete = Array.from(app.simulation.getB());
+    app.handleAction({ type: 'palette', name: 'ocean' });
+    app.update();
+    assert.deepEqual(Array.from(app.simulation.getB()), frozenAtComplete, 'settled solver stops stepping');
+    assert.equal(app.texture.palette, 'ocean', 'palette switching still applies after completion');
+
+    app.ui.pauseButton.dispatch('click');
+    assert.equal(app.state.progressSnapshot().status, 'running');
+    assert.equal(app.ui.pauseButton.textContent, 'Pause');
   });
 });
