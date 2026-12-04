@@ -1,5 +1,5 @@
 /**
- * Control panel. Owner: Ariadna.
+ * Control panel.
  *
  * Renders collapsible controls: sliders (feed/kill/speed), visual palette
  * swatches, preset buttons with active/custom status, and simulation actions.

@@ -1,5 +1,5 @@
 /**
- * Dynamic texture generator. Owner: Ariadna.
+ * Dynamic texture generator.
  *
  * Converts the Gray-Scott B field (Float32Array, order y*width + x) into a
  * single reusable p5.Image. The palette only maps a B value in [0, 1] to an

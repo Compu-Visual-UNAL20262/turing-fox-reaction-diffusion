@@ -1,10 +1,10 @@
 /**
- * 3D fox renderer. Owner: Nicolas.
+ * 3D fox renderer.
  *
  * Draws the textured and lit 3D fox using a local OBJ (with verified UVs) and
  * an explicit Phong shader (ambient + diffuse + specular). The dynamic texture
- * from the Gray-Scott field (Ariadna) is the base color; the lighting modulates
- * it without covering the pattern.
+ * from the Gray-Scott field is the base color; the lighting modulates it
+ * without covering the pattern.
  *
  * Public contract (docs/INTERFACES.md, section 4):
  *   new AnimalRenderer(p, foxModel, phongShader)

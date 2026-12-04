@@ -1,4 +1,4 @@
-// Phong vertex shader. Owner: Nicolas.
+// Phong vertex shader.
 // Transforms vertex positions and normals to view space and forwards UVs.
 
 precision highp float;

@@ -1,5 +1,5 @@
 /**
- * App: application coordinator. Owner: Angel.
+ * App: application coordinator.
  *
  * It contains no internal implementation of any module. Its job is to:
  *  - keep the global state (State),
@@ -48,7 +48,7 @@ export class App {
     // on the fox instead of the dynamic texture (toggled with the 'C' key). This
     // is a temporary diagnostic view; the Gray-Scott simulation keeps running
     // and the default dynamic skin texture is restored when toggled off. It is
-    // never the shipped default texture (see docs/ASSET_POLICY.md).
+    // never the shipped default texture (generated solely for live UV inspection).
     this.uvDiagnostic = false;
     this.checkerImage = null;
   }

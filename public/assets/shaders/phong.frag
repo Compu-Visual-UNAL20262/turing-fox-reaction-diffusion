@@ -1,4 +1,4 @@
-// Explicit Phong fragment shader (view space). Owner: Nicolas.
+// Explicit Phong fragment shader (view space).
 //   I = ka*Ia + kd*Il*max(dot(N,L), 0) + ks*Il*pow(max(dot(R,V), 0), shininess)
 // Note: uPhongAmbientColor and uPhongShininess use a custom prefix so p5.js
 // does not overwrite them with its internal fillShader lighting uniforms.

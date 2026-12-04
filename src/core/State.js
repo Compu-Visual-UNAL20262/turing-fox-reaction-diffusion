@@ -1,14 +1,9 @@
 /**
  * Centralized global application state.
  *
- * Architecture decision (Angel, Milestone 0): instead of scattered global
- * variables, all shared information lives in a single object. Modules read the
- * state and request changes through App; they do not modify each other
- * directly.
- *
- * This module implements the "shared state" that PROJECT_PLAN.md and the team
- * plan assign to Angel. It is intentionally simple (no reactive framework): a
- * container with validated update methods.
+ * Instead of scattered global variables, all shared information lives in a
+ * single container with validated update methods. Modules read the state and
+ * request changes through App; they do not modify each other directly.
  */
 
 import { DEFAULT_CONFIG, PRESETS, PARAM_RANGES } from '../config.js';

@@ -1,212 +1,124 @@
-# Architecture and data flow
+# Architecture and Data Flow
 
-> **Status: Integrated pipeline (Solver + Texture/UI + 3D Fox/Phong).**
-> See `docs/PROJECT_PLAN.md` (section 7) and `docs/ARIADNA_AUDIT.md` for
-> remaining polish and final delivery validation.
+This document describes the modular architecture, data flow, numerical model, and rendering pipeline of **Turing Fox**.
 
-## 0. Real code structure
+## 1. Directory Structure
 
 ```text
 turing-fox-reaction-diffusion/
-├── index.html              # mounts #app (canvas) and #controls (UI)
-├── package.json            # Vite + p5, dev/build/preview/test scripts
-├── vite.config.js          # sets base: './' for GitHub Pages / subpath hosting
-├── .gitignore
-├── LICENSE                 # MIT (the 3D model keeps its own CC-BY license)
+├── index.html                        # Mounts #app (WEBGL canvas), #controls (UI), #status
+├── package.json                      # Vite, p5.js, self-hosted fonts, scripts
+├── vite.config.js                    # Relative base ('./') for local & GitHub Pages hosting
+├── LICENSE                           # MIT (external 3D model retains CC-BY)
 ├── src/
-│   ├── main.js             # Angel - minimal entry point (creates p5 + preload)
-│   ├── app.js              # Angel - coordinator (preload/setup/update/render/reset)
-│   ├── config.js           # Angel - DEFAULT_CONFIG, presets, palettes, ranges, lighting, transform
-│   ├── styles.css          # Ariadna - control panel styles
+│   ├── main.js                       # p5 instance-mode entry point (delegates to App)
+│   ├── app.js                        # Lifecycle coordinator (preload/setup/update/render/reset)
+│   ├── config.js                     # Shared defaults, presets, palettes, ranges, lighting, transform
+│   ├── styles.css                    # Design tokens, responsive panel & mobile bottom sheet
 │   ├── core/
-│   │   ├── State.js        # Angel - centralized global state
-│   │   └── ReactionDiffusion.js  # Farid - Gray-Scott solver
+│   │   ├── State.js                  # Centralized validated application state
+│   │   └── ReactionDiffusion.js      # Pure Gray-Scott numerical solver (no p5/DOM)
 │   ├── texture/
-│   │   └── TextureGenerator.js   # Ariadna - B field -> reusable p5.Image
+│   │   └── TextureGenerator.js       # Gray-Scott B field -> reusable p5.Image via palette LUTs
 │   ├── model/
-│   │   └── AnimalRenderer.js     # Nicolas - fox mesh + Phong shader wrapper
+│   │   └── AnimalRenderer.js         # 3D mesh renderer + Phong shader uniform binding
 │   └── ui/
-│       └── ControlPanel.js       # Ariadna - sliders, palettes, presets, actions
+│       └── ControlPanel.js           # Collapsible DOM controls & palette swatches
 ├── public/
 │   └── assets/
-│       ├── models/               # Fox.obj + Fox.mtl (served at assets/models/)
-│       └── shaders/              # phong.vert + phong.frag (served at assets/shaders/)
-├── assets/                       # documentation notes & optional test assets (not bundled in dist/)
-└── tests/
-    ├── helpers/
-    │   └── mock-dom.js           # minimal DOM mock for node:test (no deps)
-    ├── smoke-test.md
-    ├── integration-test.md
-    ├── reaction-diffusion.test.js
-    ├── texture-generator.test.js
-    ├── control-panel.test.js     # Section B (UI) automated tests
-    ├── app-state.test.js         # Section D (State + App) automated tests
-    └── animal-renderer.test.js
+│       ├── models/                   # Fox.obj + Fox.mtl (served at assets/models/)
+│       └── shaders/                  # phong.vert + phong.frag (served at assets/shaders/)
+├── assets/
+│   └── docs/                         # Documentation screenshots & demo media (not bundled in dist/)
+├── docs/                             # Technical architecture, contracts & asset attribution
+└── tests/                            # Executable unit & integration suites (node --test)
 ```
 
-### Deviations from the proposed structure sketch
+- Runtime assets live in `public/assets/` so Vite serves them at `assets/...` in development (`npm run dev`) and copies them into `dist/assets/` during `npm run build`.
+- `src/main.js` uses **p5 instance mode** (`new p5(sketch, container)`) for clean ES-module compatibility with Vite and zero global-scope pollution.
 
-> **Historical note.** An earlier bootstrap prompt proposed a generic sketch
-> (`App.js`, `State.js`, `Constants.js`, `scene/`, `simulation/`, a
-> `FrogModel.js` file, no build tool). That sketch is superseded. The project
-> uses the structure the team agreed in plan v1.0 and in `INTERFACES.md`; in
-> particular, the animal-neutral `AnimalRenderer` replaces the sketch's
-> animal-named model file, and the final model is `Fox.obj`.
-
-The current structure is kept for these reasons:
-
-- The public contracts (`ReactionDiffusion`, `TextureGenerator`,
-  `AnimalRenderer`, `ControlPanel`) and the file-ownership table were already
-  fixed; renaming them would break the parallel work of the other three.
-- **Vite + p5** (ES modules) is used, not loose scripts, because the plan
-  already defines `npm install` / `npm run dev` / `npm run build` as an
-  acceptance criterion.
-- Only addition over the previous plan: **`src/core/State.js`**, the
-  centralized global state the prompt asked for explicitly. Before, the "shared
-  state" was described but had no file of its own.
-- `config.js` plays the "Constants" role from the sketch.
-- The shaders and runtime model live in `public/assets/shaders/` and
-  `public/assets/models/` so Vite serves them at `assets/...` in development and
-  copies them into `dist/assets/` on `npm run build`; `assets/` keeps only
-  non-runtime documentation/test notes.
-
-## 1. Overview
+## 2. System Data Flow
 
 ```text
 ┌──────────────────────────┐
-│ ControlPanel (Ariadna)   │
-│ buttons + sliders        │
+│ ControlPanel             │
+│ sliders, swatches, btns  │
 └────────────┬─────────────┘
-             │ callbacks / actions
+             │ canonical actions (onAction)
              ▼
 ┌──────────────────────────┐       ┌──────────────────────────┐
-│ App / state (Angel)      │──────▶│ ReactionDiffusion (Farid)│
-│ parameters and cycle     │       │ fields A and B           │
+│ App + State              │──────▶│ ReactionDiffusion        │
+│ validated config & loop  │       │ fields A and B (256×256) │
 └────────────┬─────────────┘       └────────────┬─────────────┘
              │                                  │ getB(): Float32Array
              │                                  ▼
              │                       ┌──────────────────────────┐
              │                       │ TextureGenerator         │
-             │                       │ B field → p5.Image       │
+             │                       │ LUT mapping → p5.Image   │
              │                       └────────────┬─────────────┘
-             │                                    │ p5.Image
+             │                                    │ p5.Image (reused)
              ▼                                    ▼
 ┌──────────────────────────────────────────────────────────────┐
-│ AnimalRenderer (Nicolas)                                      │
-│ Fox.obj + UV + Phong shader + dynamic texture                │
+│ AnimalRenderer                                               │
+│ Fox.obj + UV + custom GLSL Phong shader + contact shadow     │
 └──────────────────────────────┬───────────────────────────────┘
                                ▼
-                     p5.js WEBGL scene
+                       p5.js WEBGL canvas
 ```
 
-## 2. Per-frame cycle
+## 3. Per-Frame Execution Cycle
 
-1. Read the parameters and actions emitted by the interface.
-2. If the simulation is not paused, run N steps of the Gray–Scott solver.
-3. Read the current B field.
-4. Convert B to RGBA using the selected palette and update the same `p5.Image`.
-5. Pass that image to the shader as a texture.
-6. Draw the fox with its transform/camera and Phong shader.
-7. Keep the UI and visible values up to date; on pause the chemistry freezes,
-   not the scene.
+1. Read user interactions from `ControlPanel` via `App.handleAction(action)` and update `State`.
+2. In `App.update()`:
+   - If not paused, advance `ReactionDiffusion.step(stepsPerFrame)`.
+   - Sync the active palette in `TextureGenerator` and update the single reused `p5.Image` from `simulation.getB()` (or show the code-generated UV checkerboard when the `C` diagnostic mode is active).
+   - Pass the resulting texture to `AnimalRenderer.setTexture(...)`.
+3. In `App.render()`:
+   - Clear the WebGL framebuffer transparently so the CSS radial studio backdrop shows through.
+   - Apply `p.orbitControl()` and clamp camera zoom distance (`360–1600`).
+   - Draw the fox mesh with `AnimalRenderer.draw()`.
 
-## 3. Responsibility boundaries
+## 4. Responsibility Boundaries
 
-- **Core:** knows math and arrays; does not know p5, DOM, texture or geometry.
-- **Texture:** knows the B field and the palette; does not modify A/B or draw
-  the model.
-- **Model:** knows the mesh, shader, camera and lights; does not compute
-  chemistry or palettes.
-- **UI:** emits events; does not write directly to arrays or call shader
-  internals.
-- **App:** connects modules and holds the shared state.
+- **Core (`ReactionDiffusion`, `State`):** Pure numerical math and validated state; zero dependencies on `p5`, DOM, colors, or geometry.
+- **Texture (`TextureGenerator`):** Maps the `B` concentration field to RGBA pixels using precomputed 256-entry sRGB palette lookup tables; never mutates solver arrays or parameters.
+- **Model (`AnimalRenderer`, shaders):** Manages geometry transforms, Phong shader uniforms, fallback rendering, and contact shadow; has no knowledge of chemistry or palettes.
+- **UI (`ControlPanel`):** Emits canonical action objects and renders flat state snapshots; never touches solver buffers or WebGL state directly.
+- **Coordinator (`App`):** Owns the p5 lifecycle, bridges all modules through the contracts in [`docs/INTERFACES.md`](./INTERFACES.md), handles preload failures gracefully, and manages keyboard shortcuts.
 
-## 4. Performance decisions
+## 5. Gray–Scott Equations & Discretization
 
-- Start with a 256×256 grid and 5 steps per frame.
-- Use `Float32Array` and two buffers per field to avoid repeated allocations.
-- Create a single `p5.Image` and update its pixels; do not create a new image
-  each frame.
-- Set `pixelDensity(1)` so the texture size does not depend on screen density.
-- Measure FPS for 30 seconds. If it drops below 24 FPS, reduce steps per frame
-  first and then resolution; record the final setting.
-- Do not run the solver on a GPU shader in this first version: an
-  easy-to-explain and easy-to-grade implementation is prioritized.
-
-## 5. Equations and discretization
-
-The core implements Gray–Scott with the A and B fields:
+`ReactionDiffusion` solves the two-chemical Gray–Scott system via explicit Euler integration on a `256 × 256` grid:
 
 ```text
-dA/dt = DA * Laplacian(A) - A*B*B + feed*(1-A)
-dB/dt = DB * Laplacian(B) + A*B*B - (kill+feed)*B
-A_next = A + dt * dA/dt
-B_next = B + dt * dB/dt
+dA/dt = DA * Laplacian(A) - A*B*B + feed*(1 - A)
+dB/dt = DB * Laplacian(B) + A*B*B - (kill + feed)*B
+
+A_next = clamp(A + dt * dA/dt, 0, 1)
+B_next = clamp(B + dt * dB/dt, 0, 1)
 ```
 
-The Laplacian uses the 3×3 stencil given in `PROJECT_PLAN.md`. At each step, the
-entire new matrix is computed from the previous fields; the buffers are then
-swapped.
+- **Laplacian stencil (Karl Sims 3×3):** center `-1.0`, orthogonal neighbors `0.20`, diagonal neighbors `0.05`.
+- **Boundary condition:** Periodic (`wrap`) topology so pattern waves wrap seamlessly without dead border artifacts.
+- **Initialization:** `A = 1.0` everywhere, `B = 0.0` everywhere except a central seed patch (`B = 1.0`) and asymmetric secondary patches on grids `>= 64×64`.
+- **Pre-warming:** On startup and reset, `App` steps the solver synchronously (`prewarmSteps = 500`) so the 3D surface displays a crisp pattern from the first frame.
 
-## 6. Suggested initialization
+## 6. Centralized State (`src/core/State.js`)
 
-- A = 1 in all cells.
-- B = 0 in all cells.
-- Seed B=1 in a small central patch (and optionally a few random secondary
-  patches).
-- Use a periodic (`wrap`) boundary so the simulation edge does not become an
-  artificial dead zone.
-- Clamp/validate the numeric results to avoid `NaN` and infinities.
-
-The periodic boundary is a team implementation decision and must be noted in
-the code.
-
-If an OBJ model with UV cannot be obtained, the permitted fallback is a fox made
-of spheres/ellipsoids, boxes and cylinders. Each shape must show the texture and
-the shader; custom meshes must provide UV coordinates.
-
-## 7. Centralized global state (`src/core/State.js`)
-
-All shared information lives in a single `State` instance, created by `App`.
-There are no scattered global variables. Structure:
+All mutable runtime state lives in a single `State` instance owned by `App`:
 
 ```js
 state.simulation = { width, height, DA, DB, feed, kill, dt, stepsPerFrame, boundary, paused }
 state.texture    = { palette }
 ```
 
-> The interactive camera is owned by p5's `orbitControl()` at render time and
-> the model's base orientation/scale live in `DEFAULT_TRANSFORM` (`config.js`),
-> so `State` deliberately holds no scene rotation/scale (there is no second,
-> unused source of truth for the view transform).
+- The interactive camera is managed by `p5.orbitControl()` at render time, and the model's base scale/centering/orientation live in `DEFAULT_TRANSFORM` ([`src/config.js`](../src/config.js)).
+- `State` clamps incoming parameters to `PARAM_RANGES` and exposes a flat `snapshot()` (`{ feed, kill, speed, palette, paused }`) to keep `ControlPanel` synchronized.
 
-Rules:
+## 7. Performance & Rendering Decisions
 
-- The UI never writes to `State` directly: it emits actions and `App`
-  translates them via `State.setPreset / setPalette / setParameter / setSpeed /
-  setPaused`. Those methods validate and clamp the values to the `config.js`
-  ranges.
-- `State.snapshot()` gives a flat view (`feed`, `kill`, `speed`, `palette`,
-  `paused`) that `App` passes to the UI so it can show the real state.
-- `App` is the only one that reads `State` to feed the solver, the texture and
-  the renderer each frame.
-
-## 8. Technical decisions made in Milestone 0
-
-- Build tool: **Vite**; p5 as an npm dependency; p5 **instance mode** (not
-  global functions) for ES-module compatibility.
-- Global state in a single `State` module with validated methods.
-- Frame flow fixed in `App.preload()` + `App.setup()` + `App.update()` +
-  `App.render()`; `main.js` creates the p5 instance and delegates.
-- Provisional camera with `orbitControl()`; `AnimalRenderer` draws `Fox.obj`
-  with Phong lighting and falls back safely if model/shader are `null`.
-- Runtime shaders in `public/assets/shaders/` and models in
-  `public/assets/models/`; `pixelDensity(1)` for the texture.
-- Code license: MIT; external assets keep their own (`CC-BY` for `Fox.obj`).
-
-## 9. Decisions still open
-
-- Final range and list of palettes and presets, after visual validation.
-- Final camera/controls strategy (may replace `orbitControl`).
-- Whether an intermediate `develop` branch is adopted or integration goes
-  directly to `main`.
+- **Double buffering:** Four preallocated `Float32Array` buffers (`A`, `B`, `nextA`, `nextB`) are swapped in place per iteration with zero heap allocations.
+- **Zero-allocation texture updates:** `TextureGenerator` allocates one `p5.Image` in its constructor and precomputes flat `Uint8Array` LUTs per palette at module load, updating `img.pixels` in place.
+- **Independent texture density:** `p.pixelDensity(1)` decouples simulation/texture work from HiDPI display scaling.
+- **Linear-space Phong shading:** `phong.frag` converts sampled sRGB texture values to linear space (`pow(rgb, 2.2)`), evaluates hemispherical ambient + Lambertian diffuse + view-space Phong specular (`diff > 0.0`) + Fresnel rim separation, applies soft highlight compression, and re-encodes to sRGB.
+- **Custom uniform naming:** `uPhongAmbientColor` and `uPhongShininess` avoid collisions with `p5@1.11.0`'s internal lighting shader uniforms when `aNormal` is declared.

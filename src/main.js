@@ -1,5 +1,5 @@
 /**
- * Entry point. Owner: Angel.
+ * Entry point.
  *
  * Deliberately minimal: creates the p5 instance (instance mode) and delegates
  * all work to App. It must not accumulate project logic.

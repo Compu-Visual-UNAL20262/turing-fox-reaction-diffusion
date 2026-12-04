@@ -82,11 +82,11 @@ export const PALETTE_STOPS = {
 };
 
 /**
- * UI control ranges (see docs/INTERFACES.md and the plan).
+ * UI control ranges (see docs/INTERFACES.md).
  *
- * feed/kill use step 0.0001 so the 4-decimal presets (coral feed 0.0545,
- * mitosis feed 0.0367 / kill 0.0649) are exactly representable by the sliders
- * and the thumb does not snap away from a preset value.
+ * feed/kill use step 0.0001 so 4-decimal presets (such as mitosis: feed 0.0367,
+ * kill 0.0649) are exactly representable by the sliders and the thumb does not
+ * snap away from a preset value.
  */
 export const PARAM_RANGES = {
   feed: { min: 0.01, max: 0.1, step: 0.0001, default: 0.055 },
@@ -95,7 +95,7 @@ export const PARAM_RANGES = {
 };
 
 /**
- * Default lighting parameters that App passes to the renderer (Nicolas).
+ * Default lighting parameters passed from App to AnimalRenderer.
  * In p5.js WEBGL view space, -Y points upward on screen and +Z points toward
  * the viewer, so +0.70 Y illuminates the fox from above.
  */

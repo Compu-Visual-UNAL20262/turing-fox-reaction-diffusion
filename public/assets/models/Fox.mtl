@@ -1,8 +1,8 @@
 # Fox material. The skin texture is generated at runtime by TextureGenerator
 # (Gray-Scott B field), so no external base-color image is referenced here.
-# map_Kd was intentionally removed: the former Fox_BaseColor.png is not shipped
-# (see docs/ASSET_POLICY.md). Kd is left neutral so p5's fallback path does not
-# receive all-black vertex colors; the explicit Phong shader ignores aVertexColor.
+# map_Kd was intentionally removed: no static base-color image is shipped.
+# Kd is left neutral so p5's fallback path does not receive all-black vertex
+# colors; the explicit Phong shader ignores aVertexColor.
 newmtl Fox_Mat
 illum 4
 Kd 1.00 1.00 1.00
